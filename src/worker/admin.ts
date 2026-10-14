@@ -1,0 +1,362 @@
+// The admin API (/api/admin/*). Editors write drafts; only publish and sync touch the
+// published mirror. Every route needs a signed-in editor or admin.
+
+import { Validator } from "@cfworker/json-schema";
+import { and, desc, eq } from "drizzle-orm";
+import { Hono } from "hono";
+import { sha256Hex } from "../shared/canonical.ts";
+import { schemas } from "../shared/schema.ts";
+import { Site, type Rec } from "../site/model.ts";
+import { render } from "../site/render.tsx";
+import * as t from "./db/schema.ts";
+import type { AppEnv, Env } from "./env.ts";
+import { db, getHead, getState, type Db } from "./mirror.ts";
+import { conflicts, publish, PublishError } from "./publish.ts";
+import { ctxFor, forgetHead, publishedRecords, respond } from "./public.ts";
+import { sync } from "./sync.ts";
+
+const types = schemas as Record<string, Record<string, any>>;
+
+/** A short human label for a record, for lists and pickers. */
+export function labelOf(
+  type: string,
+  data: Record<string, any> | null | undefined,
+  id: string,
+): string {
+  if (!data) return id;
+  if (type === "Instrument") return `${data.issuer} | ${data.title}`;
+  if (type === "Asset") return data.alt?.en ?? data.path ?? id;
+  return data.title ?? data.name ?? data.heading ?? data.siteName ?? id;
+}
+
+const validate = (type: string, data: unknown) => {
+  const res = new Validator(types[type] as never, "7", false).validate(data);
+  return res.valid
+    ? []
+    : res.errors.map((e) => `${e.instanceLocation.replace(/^#/, "") || "/"} ${e.error}`);
+};
+
+/** The published records with the drafts laid over them: what a publish would produce. */
+async function draftRecords(d: Db): Promise<Rec[]> {
+  const byKey = new Map((await publishedRecords(d)).map((r) => [`${r.type}/${r.id}`, r]));
+  for (const dr of await d.select().from(t.drafts)) {
+    if (dr.data === null) byKey.delete(`${dr.type}/${dr.id}`);
+    else byKey.set(`${dr.type}/${dr.id}`, { type: dr.type, id: dr.id, data: dr.data });
+  }
+  return [...byKey.values()];
+}
+
+export const admin = new Hono<AppEnv>();
+
+admin.use("*", async (c, next) => {
+  const user = c.get("user");
+  if (!user) return c.json({ error: "Sign in first." }, 401);
+  if (user.role === "none")
+    return c.json({ error: "Your account doesn't have editing access yet. Ask an admin." }, 403);
+  await next();
+});
+
+admin.get("/me", (c) => c.json(c.get("user")));
+
+admin.get("/overview", async (c) => {
+  const d = db(c.env);
+  const drafts = await d.select().from(t.drafts).orderBy(desc(t.drafts.updatedAt));
+  const users = new Map((await d.select().from(t.users)).map((u) => [u.id, u.name]));
+  const published = new Map(
+    (
+      await d
+        .select({ type: t.records.type, id: t.records.id, data: t.records.data })
+        .from(t.records)
+    ).map((r) => [`${r.type}/${r.id}`, r.data]),
+  );
+  return c.json({
+    head: await getHead(d),
+    lastSync: await getState(d, "lastSync"),
+    collection: {
+      name: c.env.UNDERLAY_COLLECTION,
+      url: `${c.env.UNDERLAY_URL}/${c.env.UNDERLAY_COLLECTION}`,
+      ...(await getState<Record<string, unknown>>(d, "collection")),
+    },
+    drafts: drafts.map((dr) => ({
+      type: dr.type,
+      id: dr.id,
+      label: labelOf(dr.type, dr.data ?? published.get(`${dr.type}/${dr.id}`), dr.id),
+      kind: dr.data === null ? "delete" : dr.baseHash ? "change" : "new",
+      updatedBy: users.get(dr.updatedBy) ?? dr.updatedBy,
+      updatedAt: dr.updatedAt,
+      problems: dr.data ? validate(dr.type, dr.data) : [],
+    })),
+    conflicts: await conflicts(d),
+    versions: await d.select().from(t.versions).orderBy(desc(t.versions.seq)).limit(10),
+  });
+});
+
+admin.get("/schemas", (c) => c.json(schemas));
+
+/** One type's records, published and drafted, labelled. */
+admin.get("/records/:type", async (c) => {
+  const type = c.req.param("type");
+  if (!types[type]) return c.json({ error: "No such type" }, 404);
+  const d = db(c.env);
+  const rows = await d.select().from(t.records).where(eq(t.records.type, type));
+  const drafts = new Map(
+    (await d.select().from(t.drafts).where(eq(t.drafts.type, type))).map((r) => [r.id, r]),
+  );
+  const out = rows.map((r) => {
+    const dr = drafts.get(r.id);
+    const data = dr ? dr.data : r.data;
+    return {
+      id: r.id,
+      label: labelOf(type, data ?? r.data, r.id),
+      locale: (data ?? r.data).locale ?? null,
+      draft: dr ? (dr.data === null ? "delete" : "change") : null,
+    };
+  });
+  for (const [id, dr] of drafts)
+    if (!rows.some((r) => r.id === id))
+      out.push({
+        id,
+        label: labelOf(type, dr.data, id),
+        locale: dr.data?.locale ?? null,
+        draft: "new",
+      });
+  return c.json(out.sort((a, b) => a.label.localeCompare(b.label)));
+});
+
+admin.get("/records/:type/:id", async (c) => {
+  const { type, id } = c.req.param();
+  const d = db(c.env);
+  const pub = await d
+    .select()
+    .from(t.records)
+    .where(and(eq(t.records.type, type), eq(t.records.id, id)))
+    .get();
+  const dr = await d
+    .select()
+    .from(t.drafts)
+    .where(and(eq(t.drafts.type, type), eq(t.drafts.id, id)))
+    .get();
+  if (!pub && !dr) return c.json({ error: "Not found" }, 404);
+  return c.json({
+    type,
+    id,
+    published: pub?.data ?? null,
+    hash: pub?.hash ?? null,
+    draft: dr ? { data: dr.data, baseHash: dr.baseHash, updatedAt: dr.updatedAt } : null,
+  });
+});
+
+/** Save a draft. The base is the published record as it was when editing began. */
+admin.put("/drafts/:type/:id", async (c) => {
+  const { type, id } = c.req.param();
+  if (!types[type]) return c.json({ error: "No such type" }, 404);
+  if (!id.trim() || /[\s/]/.test(id))
+    return c.json({ error: "Ids can't contain spaces or slashes." }, 422);
+  const { data } = (await c.req.json()) as { data: Record<string, unknown> | null };
+  const d = db(c.env);
+  const user = c.get("user")!;
+  const existing = await d
+    .select()
+    .from(t.drafts)
+    .where(and(eq(t.drafts.type, type), eq(t.drafts.id, id)))
+    .get();
+  const pub = await d
+    .select({ hash: t.records.hash })
+    .from(t.records)
+    .where(and(eq(t.records.type, type), eq(t.records.id, id)))
+    .get();
+  const row = {
+    type,
+    id,
+    data,
+    baseHash: existing ? existing.baseHash : (pub?.hash ?? null),
+    updatedBy: user.id,
+    updatedAt: new Date().toISOString(),
+  };
+  await d
+    .insert(t.drafts)
+    .values(row)
+    .onConflictDoUpdate({
+      target: [t.drafts.type, t.drafts.id],
+      set: { data, updatedBy: user.id, updatedAt: row.updatedAt },
+    });
+  await d
+    .insert(t.audit)
+    .values({
+      userId: user.id,
+      action: data === null ? "draft-delete" : "draft-save",
+      detail: { type, id },
+    });
+  return c.json({ ok: true, problems: data ? validate(type, data) : [] });
+});
+
+admin.delete("/drafts/:type/:id", async (c) => {
+  const { type, id } = c.req.param();
+  const d = db(c.env);
+  await d.delete(t.drafts).where(and(eq(t.drafts.type, type), eq(t.drafts.id, id)));
+  await d
+    .insert(t.audit)
+    .values({ userId: c.get("user")!.id, action: "draft-discard", detail: { type, id } });
+  return c.json({ ok: true });
+});
+
+/** Pages grouped by translation, every language side by side. */
+admin.get("/pages", async (c) => {
+  const d = db(c.env);
+  const records = await draftRecords(d);
+  const drafts = new Map(
+    (await d.select().from(t.drafts)).map((dr) => [
+      `${dr.type}/${dr.id}`,
+      dr.data === null ? "delete" : dr.baseHash ? "change" : "new",
+    ]),
+  );
+  type Group = {
+    group: string;
+    type: string;
+    route: string;
+    items: Record<
+      string,
+      { id: string; title: string; status: string | null; draft: string | null }
+    >;
+  };
+  const groups = new Map<string, Group>();
+  for (const r of records) {
+    if (!["Page", "Standard", "NewsItem"].includes(r.type)) continue;
+    const data = r.data as Record<string, any>;
+    const group = data.translationOf ?? r.id;
+    const route =
+      r.type === "Page"
+        ? data.route
+        : r.type === "Standard"
+          ? `/standards/${data.slug}/`
+          : `/news/${data.slug}/`;
+    const g: Group = groups.get(`${r.type}/${group}`) ?? { group, type: r.type, route, items: {} };
+    if (data.locale === "en") g.route = route;
+    g.items[data.locale] = {
+      id: r.id,
+      title: labelOf(r.type, data, r.id),
+      status: data.translationStatus ?? null,
+      draft: drafts.get(`${r.type}/${r.id}`) ?? null,
+    };
+    groups.set(`${r.type}/${group}`, g);
+  }
+  const site = new Site(records);
+  return c.json({
+    locales: site.locales,
+    languages: site.languages(),
+    groups: [...groups.values()].sort(
+      (a, b) => a.type.localeCompare(b.type) || a.route.localeCompare(b.route),
+    ),
+  });
+});
+
+/** Upload a file: stored in R2 by its SHA-256, ready for an Asset record. */
+admin.post("/upload", async (c) => {
+  const bytes = await c.req.arrayBuffer();
+  if (!bytes.byteLength) return c.json({ error: "Empty file" }, 422);
+  if (bytes.byteLength > 20 * 1024 * 1024)
+    return c.json({ error: "Files are limited to 20 MB." }, 413);
+  const mediaType = c.req.header("content-type") ?? "application/octet-stream";
+  const hash = await sha256Hex(bytes);
+  await c.env.FILES.put(`files/${hash}`, bytes, { httpMetadata: { contentType: mediaType } });
+  return c.json({
+    file: { $file: `sha256:${hash}` },
+    mediaType,
+    bytes: bytes.byteLength,
+    ...dimensions(new Uint8Array(bytes), mediaType),
+  });
+});
+
+admin.post("/publish", async (c) => {
+  const { note } = (await c.req.json()) as { note: string };
+  try {
+    const result = await publish(c.env, db(c.env), c.get("user")!, note ?? "");
+    forgetHead();
+    return c.json(result);
+  } catch (e) {
+    if (e instanceof PublishError) return c.json({ error: e.message, details: e.details }, 422);
+    return c.json({ error: e instanceof Error ? e.message : String(e) }, 502);
+  }
+});
+
+admin.post("/sync", async (c) => {
+  const d = db(c.env);
+  const result = await sync(c.env, d);
+  forgetHead();
+  await d.insert(t.audit).values({ userId: c.get("user")!.id, action: "sync", detail: result });
+  return c.json(result);
+});
+
+admin.get("/history", async (c) => {
+  const d = db(c.env);
+  const users = new Map((await d.select().from(t.users)).map((u) => [u.id, u.name]));
+  const audit = await d.select().from(t.audit).orderBy(desc(t.audit.id)).limit(200);
+  return c.json({
+    versions: await d.select().from(t.versions).orderBy(desc(t.versions.seq)),
+    audit: audit.map((a) => ({ ...a, user: a.userId ? (users.get(a.userId) ?? a.userId) : null })),
+  });
+});
+
+// ── Users (admins only) ─────────────────────────────────────────────────────────
+
+admin.get("/users", async (c) => {
+  if (c.get("user")!.role !== "admin") return c.json({ error: "Admins only" }, 403);
+  return c.json(await db(c.env).select().from(t.users).orderBy(t.users.email));
+});
+
+admin.patch("/users/:id", async (c) => {
+  const me = c.get("user")!;
+  if (me.role !== "admin") return c.json({ error: "Admins only" }, 403);
+  const body = (await c.req.json()) as {
+    role?: "admin" | "editor" | "none";
+    personId?: string | null;
+  };
+  const id = c.req.param("id");
+  if (id === me.id && body.role && body.role !== "admin")
+    return c.json({ error: "You can't remove your own admin role." }, 422);
+  const d = db(c.env);
+  await d
+    .update(t.users)
+    .set({
+      ...(body.role ? { role: body.role } : {}),
+      ...(body.personId !== undefined ? { personId: body.personId } : {}),
+    })
+    .where(eq(t.users.id, id));
+  await d.insert(t.audit).values({ userId: me.id, action: "user-update", detail: { id, ...body } });
+  return c.json({ ok: true });
+});
+
+/** The preview: a public page rendered with the drafts applied. Served at /admin/preview/*. */
+export async function preview(env: Env, path: string) {
+  const d = db(env);
+  const site = new Site(await draftRecords(d));
+  return respond(
+    await render(ctxFor(env, site, null), path, async () => [], { indexable: false }),
+    { "cache-control": "no-store" },
+  );
+}
+
+/** Width and height from a PNG, JPEG, GIF or SVG header. */
+function dimensions(b: Uint8Array, type: string): { width?: number; height?: number } {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  if (type === "image/png" && b.length > 24)
+    return { width: v.getUint32(16), height: v.getUint32(20) };
+  if (type === "image/gif" && b.length > 10)
+    return { width: v.getUint16(6, true), height: v.getUint16(8, true) };
+  if (type === "image/jpeg") {
+    for (let i = 2; i + 9 < b.length;) {
+      if (b[i] !== 0xff) break;
+      const marker = b[i + 1]!;
+      if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker))
+        return { height: v.getUint16(i + 5), width: v.getUint16(i + 7) };
+      i += 2 + v.getUint16(i + 2);
+    }
+  }
+  if (type === "image/svg+xml") {
+    const m = new TextDecoder()
+      .decode(b.slice(0, 2000))
+      .match(/viewBox="[\d.-]+ [\d.-]+ ([\d.]+) ([\d.]+)"/);
+    if (m) return { width: Math.round(Number(m[1])), height: Math.round(Number(m[2])) };
+  }
+  return {};
+}

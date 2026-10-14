@@ -1,20 +1,57 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // One Worker for the whole site: the public pages are static files built from the
-  // Underlay collection (dist/), served as assets. A Worker rather than a Pages project
-  // so the site claims its own custom domain from this file, and so the admin (D1, the
-  // nightly push to Underlay, KF Auth) lives in the same deployment.
+  // One Worker for the site and its admin. See planning/dotpublic/www/architecture.md in
+  // kf-meta. Public pages are rendered from the published mirror in D1 and cached per
+  // collection version; the admin edits drafts and publishes them to Underlay.
   "name": "dotpublic-www",
+  "main": "src/worker/index.ts",
   "compatibility_date": "2026-10-01",
   "observability": { "enabled": true },
 
+  // The Vite build: site CSS/JS, fonts, icons and the admin SPA. Anything not found here
+  // reaches the Worker, which renders pages. /admin is the Worker's first so it can check
+  // sign-in before handing over the SPA.
   "assets": {
-    "directory": "./dist",
-    // dist/404.html for anything that isn't a file.
-    "not_found_handling": "404-page",
-    // /standards serves /standards/index.html and redirects to /standards/.
-    "html_handling": "auto-trailing-slash",
+    "directory": "./dist/client",
+    "binding": "ASSETS",
+    "not_found_handling": "none",
+    "run_worker_first": ["/admin", "/admin/*"],
   },
+
+  // The published mirror, drafts, users, audit. Migrations: src/worker/db/migrations.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "dotpublic-www",
+      "database_id": "local",
+      "migrations_dir": "src/worker/db/migrations",
+    },
+  ],
+
+  // Files by SHA-256 (the hash Underlay uses), and resized image variants.
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "dotpublic-www-files" }],
+
+  // Resizes images on first request; the results are kept in R2.
+  "images": { "binding": "IMAGES" },
+
+  // Nightly: bring the mirror up to the Underlay head (anything pushed from elsewhere).
+  "triggers": { "crons": ["30 3 * * *"] },
+
+  "vars": {
+    "APP_URL": "https://dotpublic.knowledgefutures.org",
+    // Where search engines should index the site. Until dotpublic.org points here, this
+    // host asks not to be indexed (robots.txt), so it doesn't compete with the live site.
+    "CANONICAL_URL": "https://dotpublic.org",
+    "OIDC_ISSUER_URL": "https://auth.knowledgefutures.org",
+    "OIDC_CLIENT_ID": "kf_dotpublic_www",
+    "UNDERLAY_URL": "https://www.underlay.org",
+    "UNDERLAY_COLLECTION": "dotpublic/www",
+    // Promoted to admin on sign-in, and only ever upward. A KF Auth account grants nothing
+    // here by itself: the users table says who may edit.
+    "BOOTSTRAP_ADMIN_EMAILS": "travis@knowledgefutures.org",
+  },
+  // Secrets (.dev.vars locally, `wrangler secret put` deployed):
+  //   OIDC_CLIENT_SECRET, SESSION_SECRET, UNDERLAY_API_KEY
 
   "routes": [{ "pattern": "dotpublic.knowledgefutures.org", "custom_domain": true }],
 }

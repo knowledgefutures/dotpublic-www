@@ -1,14 +1,10 @@
 node_modules/
 dist/
-.astro/
-.collection/
-public/media/
-public/img/*
-!public/img/open-nav.svg
-!public/img/close-nav.svg
-!public/img/opencollective-donate-blue@2x.png
+.wrangler/
+.dev.vars
 .env
 .env.local
 *.local
+import/out/
 planning/
 .DS_Store
