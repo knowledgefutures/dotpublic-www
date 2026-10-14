@@ -22,7 +22,9 @@ const dryRun = args.includes("--dry-run") && !!args.splice(args.indexOf("--dry-r
 const message = flag("--message") ?? "Update from dotpublic-www";
 const [dir, target] = args;
 if (!dir || !target?.includes("/")) {
-  console.error('usage: node --env-file=<env> tools/push.ts <collection dir> <owner>/<slug> [--message "..."] [--dry-run]');
+  console.error(
+    'usage: node --env-file=<env> tools/push.ts <collection dir> <owner>/<slug> [--message "..."] [--dry-run]',
+  );
   process.exit(1);
 }
 
@@ -65,22 +67,36 @@ const collection = await call("GET", "");
 if (collection.status !== 200) fail(`reading ${target} (does the collection exist?)`, collection);
 const headKeys = new Set<string>();
 const head = { status: collection.json.head ? 200 : 404 };
-for (let cursor = ""; collection.json.head; ) {
-  const page = await call("GET", `/versions/latest/manifest?limit=1000${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
+for (let cursor = ""; collection.json.head;) {
+  const page = await call(
+    "GET",
+    `/versions/latest/manifest?limit=1000${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
+  );
   if (page.status !== 200) fail("reading the head's manifest", page);
   for (const r of page.json.records ?? []) headKeys.add(`${r.type}/${r.id}`);
   if (!page.json.pagination?.hasMore) break;
   cursor = page.json.pagination.nextCursor;
 }
 const mine = new Set(lines.map((l) => JSON.parse(l)).map((r) => `${r.type}/${r.id}`));
-const deletes = [...headKeys].filter((k) => !mine.has(k)).map((k) => ({ type: k.split("/")[0], id: k.slice(k.indexOf("/") + 1) }));
+const deletes = [...headKeys]
+  .filter((k) => !mine.has(k))
+  .map((k) => ({ type: k.split("/")[0], id: k.slice(k.indexOf("/") + 1) }));
 
-console.log(`${target}: ${lines.length} records, ${Object.keys(files).length} files, ${deletes.length} deletes; head ${head.status === 200 ? "found" : "none (first version)"}`);
+console.log(
+  `${target}: ${lines.length} records, ${Object.keys(files).length} files, ${deletes.length} deletes; head ${head.status === 200 ? "found" : "none (first version)"}`,
+);
 if (dryRun) process.exit(0);
 
-const open = await call("POST", "/push", JSON.stringify({ schemas, metadata, message, app_id: "dotpublic-www" }));
+const open = await call(
+  "POST",
+  "/push",
+  JSON.stringify({ schemas, metadata, message, app_id: "dotpublic-www" }),
+);
 if (open.status !== 200) fail("opening the session", open);
-const { session_id: sid, limits } = open.json as { session_id: string; limits: { batch_bytes: number; batch_lines: number } };
+const { session_id: sid, limits } = open.json as {
+  session_id: string;
+  limits: { batch_bytes: number; batch_lines: number };
+};
 
 async function upload(path: string, rows: string[]) {
   let batch: string[] = [];
@@ -102,7 +118,11 @@ async function upload(path: string, rows: string[]) {
 }
 
 await upload(`/push/${sid}/records`, lines);
-if (deletes.length) await upload(`/push/${sid}/deletes`, deletes.map((d) => JSON.stringify(d)));
+if (deletes.length)
+  await upload(
+    `/push/${sid}/deletes`,
+    deletes.map((d) => JSON.stringify(d)),
+  );
 
 // Upload the files the commit says it lacks, then commit again.
 let commit = await call("POST", `/push/${sid}/commit?async=true`);
@@ -110,14 +130,24 @@ for (let attempt = 0; attempt < 3; attempt++) {
   while (commit.status === 202 || commit.json.status === "committing") {
     await new Promise((r) => setTimeout(r, 2000));
     const s = await call("GET", `/push/${sid}`);
-    commit = s.json.status === "committed" ? { status: 201, json: s.json.result } : s.json.status === "failed" || s.json.status === "open" ? { status: 422, json: s.json.error } : s;
+    commit =
+      s.json.status === "committed"
+        ? { status: 201, json: s.json.result }
+        : s.json.status === "failed" || s.json.status === "open"
+          ? { status: 422, json: s.json.error }
+          : s;
   }
   const needed: string[] = commit.json?.filesNeeded ?? [];
   if (commit.status !== 422 || !needed.length) break;
   for (const hash of needed) {
     const rel = files[hash];
     if (!rel) fail(`file ${hash} is needed but not in files.json`, commit);
-    const r = await call("PUT", `/files/${hash}`, readFileSync(join(dir, rel)), "application/octet-stream");
+    const r = await call(
+      "PUT",
+      `/files/${hash}`,
+      readFileSync(join(dir, rel)),
+      "application/octet-stream",
+    );
     if (r.status !== 201 && r.status !== 200) fail(`uploading file ${hash}`, r);
   }
   console.log(`uploaded ${needed.length} files`);
@@ -128,4 +158,6 @@ if (commit.status === 409 && /changes nothing/i.test(JSON.stringify(commit.json)
   process.exit(0);
 }
 if (commit.status !== 201) fail("committing", commit);
-console.log(`pushed ${target} ${commit.json.semver} ${commit.json.hash}: ${JSON.stringify(commit.json.changes)}`);
+console.log(
+  `pushed ${target} ${commit.json.semver} ${commit.json.hash}: ${JSON.stringify(commit.json.changes)}`,
+);

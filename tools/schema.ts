@@ -26,8 +26,16 @@ const nonEmpty = { type: "string", minLength: 1 };
 const markdown = { type: "string", description: "CommonMark" };
 const date = { type: "string", format: "date" };
 const locale = { type: "string", pattern: LOCALE_PATTERN, description: "BCP 47 language tag" };
-const route = { type: "string", pattern: "^/", description: "Path without the locale prefix, e.g. /standards/provenance/" };
-const href = { type: "string", minLength: 1, description: "A URL, or a site path including any locale prefix" };
+const route = {
+  type: "string",
+  pattern: "^/",
+  description: "Path without the locale prefix, e.g. /standards/provenance/",
+};
+const href = {
+  type: "string",
+  minLength: 1,
+  description: "A URL, or a site path including any locale prefix",
+};
 
 const localizedText = {
   type: "object",
@@ -60,13 +68,19 @@ const provenance = {
         type: "object",
         required: ["task", "by"],
         properties: {
-          task: { type: "string", description: "code | translation | review, or another task the team names" },
+          task: {
+            type: "string",
+            description: "code | translation | review, or another task the team names",
+          },
           by: { enum: ["human", "ai"] },
         },
         additionalProperties: false,
       },
     },
-    changeNote: { ...text, description: "Why this version changed; required by the admin on publish" },
+    changeNote: {
+      ...text,
+      description: "Why this version changed; required by the admin on publish",
+    },
     source: {
       type: "object",
       description: "Where this record's content came from when it entered the collection",
@@ -89,7 +103,10 @@ const document = (required: string[], properties: Record<string, unknown>) => ({
   properties: {
     locale,
     translationOf: { ...id, description: "The en record this translates" },
-    translationStatus: { enum: ["current", "outdated"], description: "outdated: translates an earlier version of the en record" },
+    translationStatus: {
+      enum: ["current", "outdated"],
+      description: "outdated: translates an earlier version of the en record",
+    },
     provenance,
     ...properties,
   },
@@ -173,7 +190,11 @@ export const schemas = {
         required: ["organization"],
         properties: {
           organization: { ...id, description: "Organization id" },
-          label: { ...markdown, description: "How the entry reads when it's more than the name, e.g. 'X and its Y project'" },
+          label: {
+            ...markdown,
+            description:
+              "How the entry reads when it's more than the name, e.g. 'X and its Y project'",
+          },
           descriptor: { ...text, description: "Overrides Organization.descriptor here" },
         },
         additionalProperties: false,
@@ -210,11 +231,16 @@ export const schemas = {
     nav: { type: "array", items: link },
     languages: {
       type: "array",
-      description: "Every language the site is in, the current one included, each labelled in its own language",
+      description:
+        "Every language the site is in, the current one included, each labelled in its own language",
       items: {
         type: "object",
         required: ["locale", "label"],
-        properties: { locale, label: { ...nonEmpty, description: "The language's own name for itself, e.g. Gaeilge" }, dir: { enum: ["ltr", "rtl"] } },
+        properties: {
+          locale,
+          label: { ...nonEmpty, description: "The language's own name for itself, e.g. Gaeilge" },
+          dir: { enum: ["ltr", "rtl"] },
+        },
         additionalProperties: false,
       },
     },
@@ -242,9 +268,18 @@ export const schemas = {
     },
     newsCategories: {
       type: "array",
-      items: { type: "object", required: ["slug", "label"], properties: { slug: { enum: ["news", "voices"] }, label: nonEmpty }, additionalProperties: false },
+      items: {
+        type: "object",
+        required: ["slug", "label"],
+        properties: { slug: { enum: ["news", "voices"] }, label: nonEmpty },
+        additionalProperties: false,
+      },
     },
-    strings: { type: "object", additionalProperties: { type: "string" }, description: "Interface labels, keyed by name" },
+    strings: {
+      type: "object",
+      additionalProperties: { type: "string" },
+      description: "Interface labels, keyed by name",
+    },
   }),
 
   Person: {
@@ -257,7 +292,12 @@ export const schemas = {
       photo: { ...id, description: "Asset id" },
       groups: {
         type: "array",
-        items: { type: "object", required: ["group", "order"], properties: { group: nonEmpty, order: { type: "integer" } }, additionalProperties: false },
+        items: {
+          type: "object",
+          required: ["group", "order"],
+          properties: { group: nonEmpty, order: { type: "integer" } },
+          additionalProperties: false,
+        },
       },
       orcid: { type: "string", pattern: "^\\d{4}-\\d{4}-\\d{4}-\\d{3}[\\dX]$" },
       links: { type: "array", items: link },

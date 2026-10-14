@@ -1,0 +1,12 @@
+// The import tools are one-off scripts over scraped HTML, checked without
+// noUncheckedIndexedAccess: they throw on anything unexpected rather than guard every
+// index. `pnpm exec tsc -p tools`.
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true
+  },
+  "include": ["."]
+}

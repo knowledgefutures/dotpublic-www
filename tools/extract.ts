@@ -62,7 +62,13 @@ function prune<T>(v: T): T {
 
 // ── Markdown ──────────────────────────────────────────────────────────────────────
 
-const td = new TurndownService({ headingStyle: "atx", bulletListMarker: "-", emDelimiter: "*", strongDelimiter: "**", codeBlockStyle: "fenced" });
+const td = new TurndownService({
+  headingStyle: "atx",
+  bulletListMarker: "-",
+  emDelimiter: "*",
+  strongDelimiter: "**",
+  codeBlockStyle: "fenced",
+});
 td.remove(["script", "style"]);
 const md = (html: string) => td.turndown(html).trim();
 const squash = (s: string) => s.replace(/\s+/g, " ").trim();
@@ -70,7 +76,8 @@ const squash = (s: string) => s.replace(/\s+/g, " ").trim();
 // ── Paths and locales ─────────────────────────────────────────────────────────────
 
 const pagePaths = Object.keys(manifest.pages);
-const localeOf = (path: string): Locale => (path.startsWith("/ga/") ? "ga" : path.startsWith("/es/") ? "es" : "en");
+const localeOf = (path: string): Locale =>
+  path.startsWith("/ga/") ? "ga" : path.startsWith("/es/") ? "es" : "en";
 const stripLocale = (path: string) => path.replace(/^\/(ga|es)(?=\/)/, "") || "/";
 const withLocale = (l: Locale, route: string) => (l === "en" ? route : `/${l}${route}`);
 const keyOf = (route: string) => (route === "/" ? "home" : route.replace(/^\/|\/$/g, ""));
@@ -113,7 +120,8 @@ function dimensions(buf: Buffer, type: string): { width?: number; height?: numbe
     while (i < buf.length) {
       const marker = buf[i + 1];
       const len = buf.readUInt16BE(i + 2);
-      if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) };
+      if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker))
+        return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) };
       i += 2 + len;
     }
   }
@@ -125,7 +133,11 @@ function dimensions(buf: Buffer, type: string): { width?: number; height?: numbe
 }
 
 const usedAssets = new Set<string>();
-const assetRef = (src: string | undefined, alt: string | undefined, l: Locale): string | undefined => {
+const assetRef = (
+  src: string | undefined,
+  alt: string | undefined,
+  l: Locale,
+): string | undefined => {
   if (!src || !src.startsWith("/img/")) return undefined;
   if (!manifest.assets[src]) {
     report.push(`- Missing image ${src} (referenced but not in the snapshot)`);
@@ -141,7 +153,13 @@ const assetRef = (src: string | undefined, alt: string | undefined, l: Locale): 
 
 // ── People ────────────────────────────────────────────────────────────────────────
 
-type PersonDraft = { name: string; role: Partial<Record<Locale, string>>; bio: Partial<Record<Locale, string>>; photo?: string; groups: { group: string; order: number }[] };
+type PersonDraft = {
+  name: string;
+  role: Partial<Record<Locale, string>>;
+  bio: Partial<Record<Locale, string>>;
+  photo?: string;
+  groups: { group: string; order: number }[];
+};
 const people = new Map<string, PersonDraft>();
 const normName = (s: string) =>
   squash(s)
@@ -150,7 +168,8 @@ const normName = (s: string) =>
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase();
-const personByName = (name: string) => [...people.entries()].find(([, p]) => normName(p.name) === normName(name))?.[0];
+const personByName = (name: string) =>
+  [...people.entries()].find(([, p]) => normName(p.name) === normName(name))?.[0];
 
 function readPeoplePage() {
   const $ = load("/people/");
@@ -167,7 +186,9 @@ function readPeoplePage() {
       $el.find("article.person").each((_, a) => {
         const $a = $(a);
         const id = $a.attr("id")!;
-        const name = squash($a.find(".person__name").clone().children(".person__skill").remove().end().text());
+        const name = squash(
+          $a.find(".person__name").clone().children(".person__skill").remove().end().text(),
+        );
         const skill = squash($a.find(".person__skill").text()).replace(/^[–-]\s*/, "");
         const $img = $a.find("img.person__photo");
         people.set(id, {
@@ -183,7 +204,12 @@ function readPeoplePage() {
 }
 
 // A ul of "Name – role" items, where every name is a known Person, becomes a people list.
-function asPeopleList($: CheerioAPI, $ul: Cheerio<Element>, l: Locale, enEntries?: { person: string }[]) {
+function asPeopleList(
+  $: CheerioAPI,
+  $ul: Cheerio<Element>,
+  l: Locale,
+  enEntries?: { person: string }[],
+) {
   const items = $ul.children("li").toArray();
   if (items.length === 0) return undefined;
   const entries: { person: string; name?: string; role?: string }[] = [];
@@ -193,7 +219,10 @@ function asPeopleList($: CheerioAPI, $ul: Cheerio<Element>, l: Locale, enEntries
     const m = raw.match(/^(.+?)\s+[–-]\s+(.+)$/);
     if (!m) return undefined;
     const anchor = $li.find("a[href*='/people/#']").attr("href")?.split("#")[1];
-    const person = (anchor && people.has(anchor) ? anchor : undefined) ?? personByName(m[1]) ?? enEntries?.[i]?.person;
+    const person =
+      (anchor && people.has(anchor) ? anchor : undefined) ??
+      personByName(m[1]) ??
+      enEntries?.[i]?.person;
     if (!person) return undefined;
     const p = people.get(person)!;
     const name = squash(m[1]) === p.name ? undefined : squash(m[1]);
@@ -208,7 +237,10 @@ function asPeopleList($: CheerioAPI, $ul: Cheerio<Element>, l: Locale, enEntries
 
 type OrgDraft = { name: string; url?: string; descriptor?: string; logo?: string };
 const orgs = new Map<string, OrgDraft>();
-const instruments = new Map<string, { issuer: string; title: string; url?: string; note?: string }>();
+const instruments = new Map<
+  string,
+  { issuer: string; title: string; url?: string; note?: string }
+>();
 
 const orgId = (name: string) => slugify(name.replace(/\s*\(.*?\)\s*/g, " ")) || slugify(name);
 const hostOf = (url?: string) => (url ? new URL(url).hostname.replace(/^www\./, "") : undefined);
@@ -216,7 +248,8 @@ function addOrg(name: string, url?: string, descriptor?: string): string {
   // The same organisation can be named differently on different pages ("ADAPT" in the
   // standards, "ADAPT Centre" in the footer); its website says it's the same one.
   const host = hostOf(url);
-  const id = (host && [...orgs.entries()].find(([, o]) => hostOf(o.url) === host)?.[0]) || orgId(name);
+  const id =
+    (host && [...orgs.entries()].find(([, o]) => hostOf(o.url) === host)?.[0]) || orgId(name);
   const o = orgs.get(id);
   if (!o) orgs.set(id, { name, url, descriptor });
   else {
@@ -249,7 +282,8 @@ const provenanceOf = ($: CheerioAPI, path: string) => {
   };
 };
 
-const titleOf = ($: CheerioAPI) => squash($("title").text()).replace(/\s+–\s+(dotPublic|\.public)$/, "");
+const titleOf = ($: CheerioAPI) =>
+  squash($("title").text()).replace(/\s+–\s+(dotPublic|\.public)$/, "");
 const contentRoot = ($: CheerioAPI) => {
   const main = $("main .main-column").first();
   return main.length ? main : $("main .page-content").first();
@@ -265,29 +299,52 @@ const relatedOf = ($: CheerioAPI) =>
 const sidebarOf = ($: CheerioAPI) => {
   const $aside = $("aside.sidebar").first();
   if (!$aside.length || $aside.hasClass("detail-sidebar")) return undefined;
-  return { donate: $aside.find(".donate-button").length > 0, about: $aside.find(".info-box").length > 0, latestNews: $aside.find(".sidebar-news").length > 0 };
+  return {
+    donate: $aside.find(".donate-button").length > 0,
+    about: $aside.find(".info-box").length > 0,
+    latestNews: $aside.find(".sidebar-news").length > 0,
+  };
 };
 const layoutOf = ($: CheerioAPI): "sidebar" | "plain" | "wide" =>
-  $("main .layout-with-sidebar").length ? "sidebar" : $("main .page-content--wide").length ? "wide" : "plain";
+  $("main .layout-with-sidebar").length
+    ? "sidebar"
+    : $("main .page-content--wide").length
+      ? "wide"
+      : "plain";
 
 // Split a content root into sections at its h1/h2 headings, descending into wrappers
 // (div, section) that contain headings. People groups and people lists become people
 // sections; everything else is Markdown.
-type SectionDraft = { heading?: string; level?: 1 | 2; anchor?: string; html: string[]; peopleCards?: string[]; peopleList?: Cheerio<Element>; after: string[] };
+type SectionDraft = {
+  heading?: string;
+  level?: 1 | 2;
+  anchor?: string;
+  html: string[];
+  peopleCards?: string[];
+  peopleList?: Cheerio<Element>;
+  after: string[];
+};
 function splitSections($: CheerioAPI, $root: Cheerio<AnyNode>): SectionDraft[] {
   const out: SectionDraft[] = [{ html: [], after: [] }];
   const cur = () => out[out.length - 1];
   const walk = ($node: Cheerio<AnyNode>) => {
     $node.contents().each((_, n) => {
       if (n.type === "text") {
-        if (squash($(n).text())) (cur().peopleCards || cur().peopleList ? cur().after : cur().html).push($(n).text());
+        if (squash($(n).text()))
+          (cur().peopleCards || cur().peopleList ? cur().after : cur().html).push($(n).text());
         return;
       }
       if (n.type !== "tag") return;
       const el = n as Element;
       const $el = $(el);
       if (/^h[12]$/.test(el.tagName)) {
-        out.push({ heading: squash($el.text()), level: el.tagName === "h1" ? 1 : 2, anchor: $el.attr("id"), html: [], after: [] });
+        out.push({
+          heading: squash($el.text()),
+          level: el.tagName === "h1" ? 1 : 2,
+          anchor: $el.attr("id"),
+          html: [],
+          after: [],
+        });
         return;
       }
       if ($el.hasClass("people-group")) {
@@ -301,7 +358,13 @@ function splitSections($: CheerioAPI, $root: Cheerio<AnyNode>): SectionDraft[] {
         walk($el);
         return;
       }
-      if (el.tagName === "ul" && !cur().peopleList && !cur().peopleCards && $el.children("li").length && $el.find("a[href*='/people/#']").length + 0 >= 0) {
+      if (
+        el.tagName === "ul" &&
+        !cur().peopleList &&
+        !cur().peopleCards &&
+        $el.children("li").length &&
+        $el.find("a[href*='/people/#']").length + 0 >= 0
+      ) {
         // Decided later against the people index; keep the element.
         const lis = $el.children("li").toArray();
         if (lis.every((li) => /\s[–-]\s/.test(squash($(li).text())))) {
@@ -313,26 +376,46 @@ function splitSections($: CheerioAPI, $root: Cheerio<AnyNode>): SectionDraft[] {
     });
   };
   walk($root);
-  return out.filter((s) => s.heading || s.html.some((h) => squash(cheerio.load(h).text())) || s.peopleCards);
+  return out.filter(
+    (s) => s.heading || s.html.some((h) => squash(cheerio.load(h).text())) || s.peopleCards,
+  );
 }
 
 // English sections, by page key, so translations line up with them by position.
-const enSections = new Map<string, { id: string; level?: number; entries?: { person: string }[] }[]>();
+const enSections = new Map<
+  string,
+  { id: string; level?: number; entries?: { person: string }[] }[]
+>();
 
-function writePage(path: string, $: CheerioAPI, $root: Cheerio<AnyNode>, opts: { kind?: string } = {}) {
+function writePage(
+  path: string,
+  $: CheerioAPI,
+  $root: Cheerio<AnyNode>,
+  opts: { kind?: string } = {},
+) {
   const l = localeOf(path);
   const route = stripLocale(path);
   const key = keyOf(route);
   const id = docId(key, l);
-  const drafts = splitSections($, $root);
+  // The old site's provenance line and related links are page furniture, not content:
+  // they're read into fields (provenanceOf, relatedOf), not copied into the text.
+  const $content = $root.clone();
+  $content.find(".page-provenance, .page-provenance__rule, .related-items").remove();
+  const drafts = splitSections($, $content);
   // A translation's sections line up with the English ones when the headings do, level
   // for level. When they don't, the translation is of an earlier English page: its
   // sections stand alone and the page is marked outdated.
   const enAll = enSections.get(key);
-  const shape = (ds: { level?: number; heading?: string }[]) => ds.map((d) => d.level ?? 0).join(",");
-  const aligned = l === "en" || (enAll !== undefined && enAll.length === drafts.length && shape(enAll) === shape(drafts));
+  const shape = (ds: { level?: number; heading?: string }[]) =>
+    ds.map((d) => d.level ?? 0).join(",");
+  const aligned =
+    l === "en" ||
+    (enAll !== undefined && enAll.length === drafts.length && shape(enAll) === shape(drafts));
   const en = aligned ? enAll : undefined;
-  if (!aligned && enAll) report.push(`- ${path}: ${drafts.length} sections against ${enAll.length} in English, with different headings; marked outdated, sections not linked to the English ones`);
+  if (!aligned && enAll)
+    report.push(
+      `- ${path}: ${drafts.length} sections against ${enAll.length} in English, with different headings; marked outdated, sections not linked to the English ones`,
+    );
   const sectionIds: string[] = [];
   const mine: { id: string; level?: number; entries?: { person: string }[] }[] = [];
   const used = new Set<string>();
@@ -345,9 +428,12 @@ function writePage(path: string, $: CheerioAPI, $root: Cheerio<AnyNode>, opts: {
     }
     used.add(skey);
     const sid = docId(`${key}.${skey}`, l);
-    let people: { display: "cards" | "list"; entries: { person: string; name?: string; role?: string }[] } | undefined;
+    let people:
+      | { display: "cards" | "list"; entries: { person: string; name?: string; role?: string }[] }
+      | undefined;
     let body = md(d.html.join("\n"));
-    if (d.peopleCards) people = { display: "cards", entries: d.peopleCards.map((person) => ({ person })) };
+    if (d.peopleCards)
+      people = { display: "cards", entries: d.peopleCards.map((person) => ({ person })) };
     if (d.peopleList) {
       const entries = asPeopleList($, d.peopleList, l, en?.[i]?.entries);
       if (entries) people = { display: "list", entries };
@@ -366,7 +452,8 @@ function writePage(path: string, $: CheerioAPI, $root: Cheerio<AnyNode>, opts: {
       people,
       bodyAfter: people && d.after.length ? md(d.after.join("\n")) : undefined,
     });
-    if (!people && d.after.length) throw new Error(`${path}: text after a list that isn't a people list`);
+    if (!people && d.after.length)
+      throw new Error(`${path}: text after a list that isn't a people list`);
     sectionIds.push(sid);
     mine.push({ id: skey, level: d.level, entries: people?.entries });
   });
@@ -400,14 +487,35 @@ function writeStandard(path: string) {
   $root.children().each((_, el) => {
     if (el.tagName === "h1") return;
     if (el.tagName === "h2") blocks.push({ heading: squash($(el).text()), nodes: [] });
-    else if (!$(el).is(".related-items, .page-provenance, .page-provenance__rule")) blocks[blocks.length - 1].nodes.push(el);
+    else if (!$(el).is(".related-items, .page-provenance, .page-provenance__rule"))
+      blocks[blocks.length - 1].nodes.push(el);
   });
   const [intro, ...rest] = blocks;
   const $first = $(intro.nodes[0]);
-  const summary = $first.is("p") && $first.children("strong").length === 1 && squash($first.text()) === squash($first.children("strong").text()) ? squash($first.text()) : undefined;
+  const summary =
+    $first.is("p") &&
+    $first.children("strong").length === 1 &&
+    squash($first.text()) === squash($first.children("strong").text())
+      ? squash($first.text())
+      : undefined;
   if (!summary) report.push(`- ${path}: no bold summary line`);
-  const body = md(intro.nodes.slice(summary ? 1 : 0).map((n) => $.html(n)).join("\n"));
-  const data: Json = { locale: l, translationOf: l === "en" ? undefined : docId(slug, "en"), provenance: provenanceOf($, path), slug, order: 0, name, summary, body, related: relatedOf($) };
+  const body = md(
+    intro.nodes
+      .slice(summary ? 1 : 0)
+      .map((n) => $.html(n))
+      .join("\n"),
+  );
+  const data: Json = {
+    locale: l,
+    translationOf: l === "en" ? undefined : docId(slug, "en"),
+    provenance: provenanceOf($, path),
+    slug,
+    order: 0,
+    name,
+    summary,
+    body,
+    related: relatedOf($),
+  };
   for (const b of rest) {
     const h = b.heading!;
     const $ul = $(b.nodes.find((n) => n.tagName === "ul"));
@@ -427,9 +535,19 @@ function writeStandard(path: string) {
         const titleText = titleParts.join(" | ");
         const $a = $li.find("a").first();
         const linked = $a.length ? squash($a.text()) : titleText;
-        const note = squash(titleText.slice(titleText.indexOf(linked) + linked.length)).replace(/^\((.*)\)$/, "$1") || undefined;
+        const note =
+          squash(titleText.slice(titleText.indexOf(linked) + linked.length)).replace(
+            /^\((.*)\)$/,
+            "$1",
+          ) || undefined;
         const iid = slugify(`${issuer} ${linked}`).slice(0, 120);
-        if (!instruments.has(iid)) instruments.set(iid, { issuer: squash(issuer), title: linked, url: $a.attr("href"), note });
+        if (!instruments.has(iid))
+          instruments.set(iid, {
+            issuer: squash(issuer),
+            title: linked,
+            url: $a.attr("href"),
+            note,
+          });
         return iid;
       });
     } else if (kind === 2) {
@@ -441,11 +559,20 @@ function writeStandard(path: string) {
         const bar = text.lastIndexOf(" | ");
         const descriptor = bar > 0 ? text.slice(bar + 3) : undefined;
         const $a = $li.find("a").first();
-        const orgName = $a.length && text.startsWith(squash($a.text())) ? squash($a.text()) : squash(bar > 0 ? text.slice(0, bar) : text);
+        const orgName =
+          $a.length && text.startsWith(squash($a.text()))
+            ? squash($a.text())
+            : squash(bar > 0 ? text.slice(0, bar) : text);
         const oid = addOrg(orgName, $a.attr("href"), descriptor);
         const labelText = bar > 0 ? text.slice(0, bar) : text;
-        const labelHtml = ($li.html() ?? "").split(" | ").slice(0, -1).join(" | ") || ($li.html() ?? "");
-        return { organization: oid, label: squash(labelText) === orgName ? undefined : md(labelHtml), descriptor: descriptor && descriptor !== orgs.get(oid)!.descriptor ? descriptor : undefined };
+        const labelHtml =
+          ($li.html() ?? "").split(" | ").slice(0, -1).join(" | ") || ($li.html() ?? "");
+        return {
+          organization: oid,
+          label: squash(labelText) === orgName ? undefined : md(labelHtml),
+          descriptor:
+            descriptor && descriptor !== orgs.get(oid)!.descriptor ? descriptor : undefined,
+        };
       });
     } else {
       report.push(`- ${path}: unexpected section "${h}" kept in body`);
@@ -478,7 +605,9 @@ function readNewsListing(path: string) {
 }
 
 // es has one post under its own slug; it translates the marketplace piece.
-const newsTranslations: Record<string, string> = { "El-Mercado-No-Es-La-Plaza-Del-Puebla": "the-marketplace-is-not-the-town-square" };
+const newsTranslations: Record<string, string> = {
+  "El-Mercado-No-Es-La-Plaza-Del-Puebla": "the-marketplace-is-not-the-town-square",
+};
 
 function writeNews(path: string) {
   const $ = load(path);
@@ -490,13 +619,18 @@ function writeNews(path: string) {
   const tagLinks = $(".news-tags a")
     .toArray()
     .map((a) => stripLocale($(a).attr("href")!).replace(/\/$/, ""));
-  const category = (tagLinks.find((h) => /^\/news\/(news|voices)$/.test(h))?.split("/")[2] ?? listing.category) as string;
+  const category = (tagLinks.find((h) => /^\/news\/(news|voices)$/.test(h))?.split("/")[2] ??
+    listing.category) as string;
   const $author = $root.find(".author-block");
   const authorName = squash($author.find(".author-block__name").text());
   const $photo = $author.find("img");
   const $hero = $("main img.hero, main .hero img").first();
   const $body = $root.clone();
-  $body.find(".news-tags, h1, .author-block, .standfirst, .boilerplate, .related-items, .page-provenance, .page-provenance__rule").remove();
+  $body
+    .find(
+      ".news-tags, h1, .author-block, .standfirst, .boilerplate, .related-items, .page-provenance, .page-provenance__rule",
+    )
+    .remove();
   const person = authorName ? personByName(authorName) : undefined;
   const authorBio = squash($author.find(".author-block__bio").text());
   put("NewsItem", docId(enSlug, l), {
@@ -505,13 +639,20 @@ function writeNews(path: string) {
     provenance: provenanceOf($, path),
     slug,
     category,
-    tags: tagLinks.filter((h) => !/^\/news(\/(news|voices))?$/.test(h)).map((h) => h.split("/").pop()!),
+    tags: tagLinks
+      .filter((h) => !/^\/news(\/(news|voices))?$/.test(h))
+      .map((h) => h.split("/").pop()!),
     date: listing.date,
     title: squash($root.find("h1").first().text()),
     summary: listing.summary,
     standfirst: squash($root.find(".standfirst").text()),
     author: authorName
-      ? { person, name: person ? undefined : authorName, bio: authorBio, photo: assetRef($photo.attr("src"), $photo.attr("alt"), l) }
+      ? {
+          person,
+          name: person ? undefined : authorName,
+          bio: authorBio,
+          photo: assetRef($photo.attr("src"), $photo.attr("alt"), l),
+        }
       : undefined,
     hero: assetRef($hero.attr("src"), $hero.attr("alt"), l),
     body: md($body.html() ?? ""),
@@ -519,7 +660,10 @@ function writeNews(path: string) {
   });
   if (!listing.date) report.push(`- ${path}: not in its locale's news listing, so no date`);
   const m = slug.match(/^(\d{4}-\d{2}-\d{2})-/);
-  if (m && listing.date && m[1] !== listing.date) report.push(`- ${path}: slug says ${m[1]} but the listing dates it ${listing.date}; kept the listing's date`);
+  if (m && listing.date && m[1] !== listing.date)
+    report.push(
+      `- ${path}: slug says ${m[1]} but the listing dates it ${listing.date}; kept the listing's date`,
+    );
 }
 
 // ── Site settings ─────────────────────────────────────────────────────────────────
@@ -533,7 +677,8 @@ for (const l of LOCALES) {
     if (lang && !endonyms.has(lang)) endonyms.set(lang, squash($(a).text()));
   });
 }
-for (const l of LOCALES) if (!endonyms.has(l)) throw new Error(`no name for ${l} in any language switcher`);
+for (const l of LOCALES)
+  if (!endonyms.has(l)) throw new Error(`no name for ${l} in any language switcher`);
 
 function writeSite(l: Locale) {
   const path = withLocale(l, "/");
@@ -548,11 +693,20 @@ function writeSite(l: Locale) {
       const $a = $(a);
       const $img = $a.find("img");
       const src = $img.attr("src");
-      const name = { "/img/logo-trinity-dublin-blue.png": "Trinity College Dublin", "/img/logo-adapt.png": "ADAPT Centre", "/img/logo-sense-about-science.png": "Sense about Science" }[src ?? ""] ?? $img.attr("alt") ?? "";
+      const name =
+        {
+          "/img/logo-trinity-dublin-blue.png": "Trinity College Dublin",
+          "/img/logo-adapt.png": "ADAPT Centre",
+          "/img/logo-sense-about-science.png": "Sense about Science",
+        }[src ?? ""] ??
+        $img.attr("alt") ??
+        "";
       let label = $a.attr("aria-label") || $img.attr("alt") || "";
       if (!label) {
         label = name;
-        fixes.push(`- ${path}: footer logo ${src} had empty alt text and aria-label; uses "${name}"`);
+        fixes.push(
+          `- ${path}: footer logo ${src} had empty alt text and aria-label; uses "${name}"`,
+        );
       }
       const oid = addOrg(name, $a.attr("href"));
       orgs.get(oid)!.logo = assetRef(src, label, l);
@@ -578,10 +732,18 @@ function writeSite(l: Locale) {
     breadcrumbLabel: $standard("nav.breadcrumb").attr("aria-label") ?? "",
     standardsHeading: squash($standard(".subnav-panel__heading").text()),
   };
-  const relatedLabel = pagePaths.filter((p) => localeOf(p) === l).map((p) => squash(load(p)(".related-items__label").text())).find(Boolean);
+  const relatedLabel = pagePaths
+    .filter((p) => localeOf(p) === l)
+    .map((p) => squash(load(p)(".related-items__label").text()))
+    .find(Boolean);
   if (relatedLabel) strings.relatedStandards = relatedLabel.replace(/:$/, "");
   // Article-level strings come from a news post in this locale.
-  const post = pagePaths.find((p) => localeOf(p) === l && /^\/(ga\/|es\/)?news\/[^/]+\/$/.test(p) && !/\/news\/(news|voices)\/$/.test(p));
+  const post = pagePaths.find(
+    (p) =>
+      localeOf(p) === l &&
+      /^\/(ga\/|es\/)?news\/[^/]+\/$/.test(p) &&
+      !/\/news\/(news|voices)\/$/.test(p),
+  );
   if (post) {
     const $p = load(post);
     strings.allStories = squash($p(".news-tags a").first().text());
@@ -590,7 +752,10 @@ function writeSite(l: Locale) {
   const categories = $news(".news-pill")
     .toArray()
     .slice(1)
-    .map((a) => ({ slug: stripLocale($news(a).attr("href")!).split("/")[2] as "news" | "voices", label: squash($news(a).text()) }));
+    .map((a) => ({
+      slug: stripLocale($news(a).attr("href")!).split("/")[2] as "news" | "voices",
+      label: squash($news(a).text()),
+    }));
   put("SiteSettings", docId("site", l), {
     locale: l,
     translationOf: l === "en" ? undefined : docId("site", "en"),
@@ -604,9 +769,17 @@ function writeSite(l: Locale) {
     partners,
     legal: md($(".legals").html() ?? ""),
     about: $about.length
-      ? { heading: squash($about.find("h2").text()), body: md($about.find("p").html() ?? ""), linkLabel: squash($about.find("a").text()), href: $about.find("a").attr("href") }
+      ? {
+          heading: squash($about.find("h2").text()),
+          body: md($about.find("p").html() ?? ""),
+          linkLabel: squash($about.find("a").text()),
+          href: $about.find("a").attr("href"),
+        }
       : undefined,
-    donate: { href: $(".donate-button a").attr("href")!, label: $(".donate-button img").attr("alt")! },
+    donate: {
+      href: $(".donate-button a").attr("href")!,
+      label: $(".donate-button img").attr("alt")!,
+    },
     newsCategories: categories,
     strings: Object.fromEntries(Object.entries(strings).filter(([, v]) => v)),
   });
@@ -618,7 +791,9 @@ readPeoplePage();
 for (const l of LOCALES) readNewsListing(withLocale(l, "/news/"));
 
 const skipped: string[] = [];
-const byLocale = [...pagePaths].sort((a, b) => LOCALES.indexOf(localeOf(a)) - LOCALES.indexOf(localeOf(b)) || a.localeCompare(b));
+const byLocale = [...pagePaths].sort(
+  (a, b) => LOCALES.indexOf(localeOf(a)) - LOCALES.indexOf(localeOf(b)) || a.localeCompare(b),
+);
 for (const path of byLocale) {
   const route = stripLocale(path);
   if (/^\/news\/(news|voices)\/$/.test(route)) {
@@ -655,25 +830,46 @@ for (const path of usedAssets) {
     alt.en = Object.values(alt)[0] ?? "";
     if (!alt.en) throw new Error(`${path}: no alt text in any locale`);
   }
-  put("Asset", id, { file: { $file: `sha256:${hash}` }, path, mediaType: a.type.split(";")[0], bytes: a.bytes, ...dimensions(buf, a.type), alt });
+  put("Asset", id, {
+    file: { $file: `sha256:${hash}` },
+    path,
+    mediaType: a.type.split(";")[0],
+    bytes: a.bytes,
+    ...dimensions(buf, a.type),
+    alt,
+  });
 }
 const logo = "/img/logo.svg";
 if (!usedAssets.has(logo) && manifest.assets[logo]) {
   const buf = readFileSync(join(snapshotDir, "assets", "img/logo.svg"));
   const hash = createHash("sha256").update(buf).digest("hex");
   files[hash] = relative(outDir, join(snapshotDir, "assets", "img/logo.svg"));
-  put("Asset", "logo.svg", { file: { $file: `sha256:${hash}` }, path: logo, mediaType: "image/svg+xml", bytes: buf.length, ...dimensions(buf, "svg"), alt: { en: "dotPublic" } });
+  put("Asset", "logo.svg", {
+    file: { $file: `sha256:${hash}` },
+    path: logo,
+    mediaType: "image/svg+xml",
+    bytes: buf.length,
+    ...dimensions(buf, "svg"),
+    alt: { en: "dotPublic" },
+  });
 }
 
 // ── Write ─────────────────────────────────────────────────────────────────────────
 
 mkdirSync(outDir, { recursive: true });
-const sorted = [...records.values()].sort((a, b) => a.type.localeCompare(b.type) || a.id.localeCompare(b.id));
+const sorted = [...records.values()].sort(
+  (a, b) => a.type.localeCompare(b.type) || a.id.localeCompare(b.id),
+);
 writeFileSync(join(outDir, "schemas.json"), JSON.stringify(schemas, null, 2) + "\n");
-writeFileSync(join(outDir, "records.ndjson"), sorted.map((r) => JSON.stringify({ id: r.id, type: r.type, data: r.data })).join("\n") + "\n");
+writeFileSync(
+  join(outDir, "records.ndjson"),
+  sorted.map((r) => JSON.stringify({ id: r.id, type: r.type, data: r.data })).join("\n") + "\n",
+);
 writeFileSync(join(outDir, "files.json"), JSON.stringify(files, null, 2) + "\n");
 
-const counts = Object.entries(Object.groupBy(sorted, (r) => r.type)).map(([t, rs]) => `${t} ${rs!.length}`);
+const counts = Object.entries(Object.groupBy(sorted, (r) => r.type)).map(
+  ([t, rs]) => `${t} ${rs!.length}`,
+);
 const out = [
   "# Import report",
   "",
