@@ -120,6 +120,7 @@ collection match the directory, deleting records the directory doesn't have.
 
 ## Status
 
-`dotpublic/www` v1.0.0 is on www.underlay.org (private): the 2026-10-14 import, 612 records
-and 32 files. The site and admin aren't built yet. Plan: `planning/dotpublic/www/_open.md`
+`dotpublic/www` v1.1.0 is on www.underlay.org (private): the 2026-10-14 import, 612 records
+and 32 files. The site builds from it (151 pages) but isn't deployed. The admin isn't
+built yet. Plan: `planning/dotpublic/www/_open.md`
 in kf-meta.
