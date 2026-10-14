@@ -10,6 +10,7 @@
     "import:scrape": "python3 -I tools/scrape.py import/snapshot-2026-10-14",
     "import:extract": "node tools/extract.ts import/snapshot-2026-10-14 collection",
     "collection:check": "node tools/check.ts collection",
+    "collection:push": "node --env-file=.env.local tools/push.ts collection dotpublic/www",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

@@ -57,8 +57,21 @@ Every document record carries `provenance`:
 
 A locale is any BCP 47 tag, so adding a language is adding records, not changing the schema.
 
+## Pushing
+
+`pnpm collection:push --message "…"` pushes `collection/` to `dotpublic/www` on
+www.underlay.org as a new version. It reads `.env.local` (gitignored):
+
+```
+UNDERLAY_API_URL=https://www.underlay.org
+UNDERLAY_API_KEY=ul_…
+```
+
+Add `--dry-run` to see what it would send without sending it. The push makes the
+collection match the directory, deleting records the directory doesn't have.
+
 ## Status
 
-The 2026-10-14 import is built and checked (612 records, 32 files). It hasn't been pushed to
-Underlay yet. The site and admin aren't built yet. Plan:
-`planning/dotpublic/www/_open.md` in kf-meta.
+`dotpublic/www` v1.0.0 is on www.underlay.org (private): the 2026-10-14 import, 612 records
+and 32 files. The site and admin aren't built yet. Plan: `planning/dotpublic/www/_open.md`
+in kf-meta.
