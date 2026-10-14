@@ -1,0 +1,14 @@
+{
+  "title": "dotPublic website",
+  "description": "The content of dotpublic.org: pages, the dotPublic Standards, news, people, and the organisations and instruments the standards cite, in every language the site is published in. The site is built from this collection.",
+  "homepage": "https://dotpublic.org",
+  "publisher": "dotPublic",
+  "maintainer": "Knowledge Futures",
+  "languages": ["en", "ga", "es"],
+  "source": {
+    "description": "First version imported from a snapshot of dotpublic.org taken 2026-10-14, the site's original source being unavailable. Each record's provenance.source names the page it came from and the SHA-256 of that page as retrieved.",
+    "snapshot": "import/snapshot-2026-10-14 in knowledgefutures/dotpublic-www",
+    "tools": "tools/scrape.py, tools/extract.ts",
+    "automation": "The scrape and extraction are scripts, written by Knowledge Futures with AI assistance (Claude Code). The content is dotPublic's, unchanged except for the fixes listed in the import report."
+  }
+}

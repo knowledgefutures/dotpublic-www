@@ -1,0 +1,23 @@
+{
+  "name": "dotpublic-www",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@10.33.3",
+  "scripts": {
+    "import:scrape": "python3 -I tools/scrape.py import/snapshot-2026-10-14",
+    "import:extract": "node tools/extract.ts import/snapshot-2026-10-14 collection",
+    "collection:check": "node tools/check.ts collection",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@cfworker/json-schema": "^4.1.1",
+    "@types/node": "^26.6.5",
+    "@types/turndown": "^5.0.6",
+    "cheerio": "^1.2.0",
+    "turndown": "^7.2.4",
+    "typescript": "^7.0.2"
+  }
+}
