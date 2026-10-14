@@ -1,7 +1,7 @@
 ---
 // The section-page sidebar: donate, the About card, the latest news.
 import NewsCards from "./NewsCards.astro";
-import { markdown, resolveHref, siteFor, t } from "../lib/site.ts";
+import { DONATE_BUTTON, markdown, resolveHref, siteFor, t } from "../lib/site.ts";
 import type { Page } from "../lib/types.ts";
 
 type Props = { locale: string; path: string; flags: Page["sidebar"] };
@@ -13,9 +13,8 @@ const site = siteFor(locale);
   {
     flags.donate && site.donate && (
       <p class="donate-button">
-        <a class="donate-link" href={site.donate.href} rel="noopener">
-          {t(locale, "donate")}
-          <span class="donate-link__via">Open Collective</span>
+        <a href={site.donate.href} rel="noopener">
+          <img src={DONATE_BUTTON} width="240" height="39" alt={site.donate.label} />
         </a>
       </p>
     )

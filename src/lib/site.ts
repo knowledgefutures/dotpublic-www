@@ -277,6 +277,11 @@ export const sectionsOf = (page: Page) =>
 
 const brokenLinks = new Set<string>();
 export const reportBrokenLinks = () => [...brokenLinks];
+/** Open Collective's donate button, as the live site shows it, copied here (public/img). */
+export const DONATE_BUTTON = "/img/opencollective-donate-blue@2x.png";
+const SELF_HOSTED: Record<string, { src: string; width: number; height: number }> = {
+  "https://opencollective.com/dotpublic/donate/button@2x.png?color=blue": { src: DONATE_BUTTON, width: 240, height: 39 },
+};
 const externalImages = new Set<string>();
 export const reportExternalImages = () => [...externalImages];
 
@@ -327,9 +332,12 @@ export function markdown(src: string | undefined, from: string, inline = false):
       html({ text }) {
         return escapeHtml(text);
       },
-      // The site loads nothing from other sites (standards.md §Privacy), so an image in
-      // content that lives elsewhere shows as its alt text (inside its link, if it has one).
+      // The site loads nothing from other sites (standards.md §Privacy). An image in content
+      // that lives elsewhere is served from a copy here if there is one, and otherwise
+      // shows as its alt text (inside its link, if it has one).
       image({ href, text }) {
+        const local = SELF_HOSTED[href];
+        if (local) return `<img src="${local.src}" width="${local.width}" height="${local.height}" alt="${escapeAttr(text)}">`;
         if (/^(https?:)?\/\//.test(href)) {
           externalImages.add(`${href} (on ${from})`);
           return `<span class="external-image">${escapeHtml(text || href)}</span>`;

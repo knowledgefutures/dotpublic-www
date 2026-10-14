@@ -6,6 +6,7 @@ public/media/
 public/img/*
 !public/img/open-nav.svg
 !public/img/close-nav.svg
+!public/img/opencollective-donate-blue@2x.png
 .env
 .env.local
 *.local
