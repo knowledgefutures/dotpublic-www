@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="64px" height="64px" viewBox="0 0 64 64" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>open-nav</title>
+    <g id="Website-ideas" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="Content---Irish---Mobile-nav" transform="translate(-547, -66)">
+            <g id="open-nav" transform="translate(547, 66)">
+                <rect id="Rectangle" x="0" y="0" width="64" height="64"></rect>
+                <path d="M54.55,13 C55.9030976,13 57,14.1192881 57,15.5 C57,16.8807119 55.9030976,18 54.55,18 L10.45,18 C9.09690236,18 8,16.8807119 8,15.5 C8,14.1192881 9.09690236,13 10.45,13 L54.55,13 Z M44.5625,30 C45.9086941,30 47,31.1192881 47,32.5 C47,33.8807119 45.9086941,35 44.5625,35 L10.4375,35 C9.09130592,35 8,33.8807119 8,32.5 C8,31.1192881 9.09130592,30 10.4375,30 L44.5625,30 Z M54.55,47 C55.9030976,47 57,48.1192881 57,49.5 C57,50.8807119 55.9030976,52 54.55,52 L10.45,52 C9.09690236,52 8,50.8807119 8,49.5 C8,48.1192881 9.09690236,47 10.45,47 L54.55,47 Z" id="Shape" fill="#000000" fill-rule="nonzero"></path>
+            </g>
+        </g>
+    </g>
+</svg>

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <channel>
+        <title>dotPublic — News</title>
+        <link>https://dotpublic.org/news/</link>
+        <description>Researching civic digital standards for the public internet</description>
+        <language>en</language>
+        <atom:link href="https://dotpublic.org/news/feed.xml" rel="self" type="application/rss+xml"/>
+        
+        
+        <item>
+            <title>Knowledge Security</title>
+            <link>https://dotpublic.org/news/Knowledge-Futures-Symposium-june-2026/</link>
+            <guid isPermaLink="true">https://dotpublic.org/news/Knowledge-Futures-Symposium-june-2026/</guid>
+            <pubDate>Fri, 26 Jun 2026 00:00:00 GMT</pubDate>
+            
+            <dc:subject>Voices</dc:subject>
+            
+            
+            <description>The growing threats to trust, resilience, and accountability</description>
+            
+        </item>
+        
+        <item>
+            <title>We&#39;re collaborating with Trinity College Dublin to investigate how commercial platforms affect trust in public institutions</title>
+            <link>https://dotpublic.org/news/2026-04-02-tcd-research-collaboration/</link>
+            <guid isPermaLink="true">https://dotpublic.org/news/2026-04-02-tcd-research-collaboration/</guid>
+            <pubDate>Tue, 02 Jun 2026 00:00:00 GMT</pubDate>
+            
+            <dc:subject>News</dc:subject>
+            
+            
+            <description>Our three-year research programme will examine whether the modern digital environment is eroding public trust in experts and public institutions.</description>
+            
+        </item>
+        
+        <item>
+            <title>Digital public service infrastructures for culture</title>
+            <link>https://dotpublic.org/news/Oxford-internet-institute-speech-june_2026/</link>
+            <guid isPermaLink="true">https://dotpublic.org/news/Oxford-internet-institute-speech-june_2026/</guid>
+            <pubDate>Tue, 02 Jun 2026 00:00:00 GMT</pubDate>
+            
+            <dc:subject>Voices</dc:subject>
+            
+            
+            <description>Is a non-commercial mandate possible?</description>
+            
+        </item>
+        
+        <item>
+            <title>The marketplace is not the town square</title>
+            <link>https://dotpublic.org/news/the-marketplace-is-not-the-town-square/</link>
+            <guid isPermaLink="true">https://dotpublic.org/news/the-marketplace-is-not-the-town-square/</guid>
+            <pubDate>Fri, 20 Mar 2026 00:00:00 GMT</pubDate>
+            
+            <dc:subject>Voices</dc:subject>
+            
+            
+        </item>
+        
+    </channel>
+</rss>

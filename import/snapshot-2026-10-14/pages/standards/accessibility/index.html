@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Accessibility – dotPublic</title>
+    <link rel="stylesheet" href="/assets/main.css">
+</head>
+<body>
+
+    <!-- ── Mobile nav overlay ── -->
+    <div class="nav-overlay" id="navOverlay" role="dialog" aria-modal="true" aria-label="Navigation menu">
+        <div class="nav-overlay-header">
+            <a href="/" class="logo" aria-label="dotPublic home">
+                <img src="/img/logo.svg" alt="dotPublic">
+            </a>
+            <button class="nav-close" id="navClose" aria-label="Close navigation">
+                <img src="/img/close-nav.svg" alt="">
+            </button>
+        </div>
+        <ul>
+            <li><a href="/standards" class="active">Standards</a></li>
+<li><a href="/partners" >Partners</a></li>
+<li><a href="/funding" >Funding</a></li>
+<li><a href="/who-we-are" >Who we are</a></li>
+        </ul>
+        
+        <div class="nav-overlay-lang">
+            
+            
+            <a href="/ga/standards/accessibility" class="lang-switch lang-switch--mobile" lang="ga">Gaeilge</a>
+            
+            <span class="lang-sep" aria-hidden="true">|</span>
+            <a href="/es/standards/accessibility" class="lang-switch lang-switch--mobile" lang="es">Español</a>
+            
+        </div>
+        
+    </div>
+
+    <!-- ── Header ── -->
+    <header>
+        <div class="header-container">
+            <a href="/" class="logo" aria-label="dotPublic home">
+                <img src="/img/logo.svg" alt="dotPublic">
+            </a>
+            <nav class="nav-desktop" aria-label="Main navigation">
+                <ul>
+                    <li><a href="/standards" class="active">Standards</a></li>
+<li><a href="/partners" >Partners</a></li>
+<li><a href="/funding" >Funding</a></li>
+<li><a href="/who-we-are" >Who we are</a></li>
+                </ul>
+            </nav>
+            
+            <div class="lang-switcher">
+                
+                
+                <a href="/ga/standards/accessibility" class="lang-switch" lang="ga">Gaeilge</a>
+                
+                <span class="lang-sep" aria-hidden="true">|</span>
+                <a href="/es/standards/accessibility" class="lang-switch" lang="es">Español</a>
+                
+            </div>
+            
+            <button class="nav-toggle" id="navToggle" aria-label="Open navigation" aria-expanded="false" aria-controls="navOverlay">
+                <img src="/img/open-nav.svg" alt="">
+            </button>
+        </div>
+    </header>
+
+    <!-- ── Main ── -->
+    <div class="container">
+        <main>
+
+            <!-- Breadcrumb -->
+            
+            <nav aria-label="Breadcrumb" class="breadcrumb">
+                
+                <a href="/standards">dotPublic Standards</a>
+                
+                <span class="breadcrumb__sep" aria-hidden="true">/</span>
+                <span aria-current="page">Accessibility</span>
+            </nav>
+            
+
+            <div class="layout-with-sidebar">
+
+                <!-- Main content column -->
+                <div class="main-column page-content">
+                    <h1>Accessibility</h1>
+<p><strong>Ensuring that digital products, platforms, services, and infrastructure are perceivable, operable, understandable, and robust for all people</strong></p>
+<p>Accessibility means designing and maintaining services that people can perceive, navigate, and understand using a wide range of assistive technologies, languages, devices, and interaction methods. It means ensuring that websites, documents, audio, video, forms, and core service functions remain usable without requiring perfect vision, hearing, dexterity, literacy, concentration, bandwidth, equipment, confidence, or technical familiarity. Accessibility recognises that barriers to participation may be physical, sensory, cognitive, linguistic, technological, economic, geographic, or emotional.</p>
+<p>We believe that public services should not become inaccessible because a person is neurodiverse, anxious, overwhelmed, financially constrained, using older technology, living in a low-connectivity environment, or unfamiliar with complex digital systems.</p>
+<p>Accessibility requires public-serving entities to design digital systems inclusively from the outset, to test them with real people and assistive technologies, and to continuously improve them as they identify any barriers to access. They should publish clear accessibility information, provide effective alternate routes to achieving tasks, and involve people in evaluating whether systems work in practice, not merely whether they meet technical requirements.</p>
+<p>The objective of Accessibility is not only to comply with standards – it is to enable equal access to services, information, opportunities, and participation.</p>
+<h2>Example requirements (illustrative)</h2>
+<p>These example requirements are grounded in established international standards, regulations, and laws, which are listed in full in the section below.</p>
+<ul>
+<li>
+<p>All public-facing websites and digital services meet WCAG 2.2 Level AA accessibility requirements at minimum.</p>
+</li>
+<li>
+<p>Essential public services remain accessible across different browsers, devices, operating systems, networks, and assistive technologies.</p>
+</li>
+<li>
+<p>All images, icons, audio, and video content include appropriate alternative text, captions, or transcripts.</p>
+</li>
+<li>
+<p>Documents, forms, PDFs, and downloadable materials are designed and tested for accessibility before publication.</p>
+</li>
+<li>
+<p>Accessibility statement is published, describing current accessibility status, known limitations, and contact route for reporting barriers.</p>
+</li>
+<li>
+<p>Accessibility testing is carried out using both automated tools and testing with people with disabilities.</p>
+</li>
+</ul>
+<h2>Standards, regulations, and laws informing this work</h2>
+<ul>
+<li>EU | <a href="https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32019L0882">European Accessibility Act (EAA) 2019</a></li>
+<li>European Telecommunications Standards Institute (ETSI) | <a href="https://www.etsi.org/deliver/etsi_en/301500_301599/301549/03.02.01_60/en_301549v030201p.pdf">Accessibility Requirements for ICT Products and Services (EN 301 549) 2021</a></li>
+<li>International Organization for Standardization (ISO) | <a href="https://www.iso.org/standard/70913.html">Accessibility of ICT Products and Services (ISO 30071-1) 2019</a></li>
+<li>UK | <a href="https://www.legislation.gov.uk/ukpga/2010/15/contents">Equality Act (EqA) 2010</a></li>
+<li>UK | <a href="https://www.gov.uk/guidance/accessibility-requirements-for-public-sector-websites-and-apps">GOV.UK Accessibility Requirements for Public Sector Bodies</a></li>
+<li>UK | <a href="https://www.gov.uk/service-manual/service-standard">GOV.UK Service Standard</a> and accompanying <a href="https://www.gov.uk/service-manual">GOV.UK Service Manual</a></li>
+<li>UK | <a href="https://www.legislation.gov.uk/uksi/2018/952/contents">Public Sector Bodies (Websites and Mobile Applications) Accessibility Regulations (PSBAR) 2018</a></li>
+<li>UN | <a href="https://social.desa.un.org/issues/disability/crpd/article-9-accessibility">Convention on the Rights of Persons with Disabilities 2006, Article 9</a></li>
+<li>US | <a href="https://www.section508.gov/manage/laws-and-policies/section-508-law">Section 508 Amendment (1998) to the Rehabilitation Act 1973</a></li>
+<li>US | <a href="https://www.ada.gov/resources/2024-03-08-web-rule">Americans with Disabilities Act, Title II Amendment (ADA Title II) 2024</a></li>
+<li>World Wide Web Consortium (W3C) | <a href="https://www.w3.org/TR/WCAG22">Web Content Accessibility Guidelines (WCAG) 2.2</a></li>
+</ul>
+<h2>Organisations working in this area</h2>
+<ul>
+<li><a href="https://www.a11yproject.com">The A11Y Project</a> | US-based community</li>
+<li><a href="https://abilitynet.org.uk">AbilityNet</a> | UK-based nonprofit</li>
+<li><a href="https://bitvtest.de/en/bik/about-bik">BIK BITV-Test</a> | Germany-based project</li>
+<li><a href="https://daisy.org">The DAISY Consortium</a> | Switzerland-based standards organisation</li>
+<li><a href="https://digitalpublicsquare.org">Digital Public Square</a> | Canada-based nonprofit</li>
+<li><a href="https://www.edf-feph.org">European Disability Forum (EDF)</a> | Belgium-based NGO</li>
+<li><a href="https://www.etsi.org">European Telecommunications Standards Institute (ETSI)</a> | France-based standards organisation</li>
+<li><a href="https://www.fundaciononce.es/en/we-do/directorate-universal-accessibility-and-innovation">Fundación ONCE (ONCE Foundation)</a> | Spain-based nonprofit</li>
+<li><a href="https://gaad.foundation/">Global Accessibility Awareness Day (GAAD) Foundation</a> | US-based nonprofit</li>
+<li><a href="https://g3ict.org">Global Initiative for Inclusive ICTs (G3ict)</a> | US-based project</li>
+<li><a href="https://www.iso.org/home.html">International Organization for Standardization (ISO)</a> | Switzerland-based standards organisation</li>
+<li><a href="https://www.ohchr.org/en/treaty-bodies/crpd">United Nations Committee on the Rights of Persons with Disabilities (CRPD)</a> | Switzerland-based IGO</li>
+<li><a href="https://www.visionaustralia.org/business-consulting/digital-access">Vision Australia Digital Access</a> | Australia-based nonprofit</li>
+<li><a href="https://webaim.org">WebAIM (Web Accessibility in Mind)</a> | US-based research project</li>
+<li><a href="https://www.w4a.info">Web for All (W4A)</a> | Global conference</li>
+<li><a href="https://www.w3.org">World Wide Web Consortium (W3C)</a> and its <a href="https://www.w3.org/WAI">Web Accessibility Initiative (WAI)</a> | Global standards organisation</li>
+</ul>
+
+
+                    <!--
+    Provenance line: living example of the Provenance & AI/Automation
+    Disclosure standards (see /standards/provenance, /standards/ai-and-automation-disclosure).
+
+    Entirely opt-in per-page — renders nothing unless a page sets `provenance`
+    in frontmatter, so it can be rolled out to the core standards docs first
+    without touching every page on the site.
+
+    Simplest form — just turns the line on, author and date pulled from git:
+      provenance: true
+
+    Full form — every field is an override of the automatic git-derived
+    value, only needed when the real story isn't what git alone shows
+    (e.g. crediting someone who sent wording by email rather than
+    committing it themselves):
+      provenance:
+        author: Zelda Rhiando        # overrides the git commit author
+        updated: 2026-08-03           # overrides the git commit date
+        collaboration:
+          - task: translation
+            by: ai
+          - task: review
+            by: human
+
+    `collaboration` discloses which parts of THIS page had AI involvement
+    and which had human involvement, task by task — not a single yes/no.
+    `task` is one of: code | translation | review
+    `by` is one of: human | ai
+
+    Both the date and the GitHub link are read automatically from git via
+    the gitLastModified / gitLastAuthor filters (.eleventy.js) — this
+    reports a fact about a commit a human already made, it doesn't decide
+    or author anything itself. site.repoUrl / site.repoBranch live in
+    src/_data/site.json.
+-->
+
+
+
+
+
+
+<hr class="page-provenance__rule">
+<div class="page-provenance">
+    <div class="page-provenance__line">
+        
+        <span class="page-provenance__item">Edited by Jake Berger</span>
+        
+        
+        <span class="page-provenance__sep" aria-hidden="true">·</span>
+        <span class="page-provenance__item">Last updated
+            <a href="https://github.com/dotpublic/website/commits/main/src/standards/accessibility.md" target="_blank" rel="noopener">
+                <time datetime="2026-09-30">30 September 2026</time>
+            </a>
+        </span>
+        
+    </div>
+    
+</div>
+
+
+
+                    <!--
+                        Related items: inline link strip at the foot of the main column.
+                        Driven from frontmatter: relatedItems array of { label, url }.
+                        e.g.
+                          relatedItems:
+                            - label: Responsibility to the Future
+                              url: /standards/responsibility-to-the-future
+                            - label: Interoperability
+                              url: /standards/interoperability
+                    -->
+                    
+                </div>
+
+                
+
+
+
+<aside class="sidebar detail-sidebar" aria-label="Related content">
+
+    
+
+    
+    <!--
+        Subnav panel: links to sibling pages within the same section.
+        Driven from frontmatter: sidebarNav object with heading and items array.
+        Mark the current page with current: true — renders aria-current="page".
+        e.g.
+          sidebarNav:
+            heading: dotPublic Standards
+            headingUrl: /standards
+            items:
+              - label: Accessibility
+                url: /standards/accessibility
+                current: true
+              - label: Accountability
+                url: /standards/accountability
+    -->
+    
+    <nav class="subnav-panel" aria-label="dotPublic Standards">
+        
+        <a href="/standards" class="subnav-panel__heading">dotPublic Standards</a>
+        
+        <ul class="subnav-panel__list">
+            
+            
+            <li>
+                <a href="/standards/accessibility" aria-current="page">Accessibility</a>
+            </li>
+            
+            
+            <li>
+                <a href="/standards/accountability">Accountability</a>
+            </li>
+            
+            
+            <li>
+                <a href="/standards/ai-and-automation-disclosure">AI & Automation Disclosure</a>
+            </li>
+            
+            
+            <li>
+                <a href="/standards/interoperability">Interoperability</a>
+            </li>
+            
+            
+            <li>
+                <a href="/standards/privacy">Privacy</a>
+            </li>
+            
+            
+            <li>
+                <a href="/standards/provenance">Provenance</a>
+            </li>
+            
+            
+            <li>
+                <a href="/standards/responsibility-to-the-future">Responsibility to the Future</a>
+            </li>
+            
+            
+            <li>
+                <a href="/standards/security">Security</a>
+            </li>
+            
+            
+            <li>
+                <a href="/standards/transparency">Transparency</a>
+            </li>
+            
+        </ul>
+    </nav>
+    
+    
+
+    
+    <!--
+        Latest updates: driven from collections.news (src/news/*.md), filtered to
+        this page's language, newest first (collection is pre-sorted in
+        .eleventy.js), capped at 3. Drafts are already excluded by the collection.
+        Used by both "section" and "detail" modes.
+    -->
+    
+    
+    <div class="sidebar-news">
+    <h2 class="sidebar-card__heading"><a href="/news" class="sidebar-card__heading-link">Latest updates</a></h2>
+        
+        <div class="sidebar-card">
+            <h3 class="sidebar-card__heading">
+                <a href="/news/Knowledge-Futures-Symposium-june-2026/" class="sidebar-card__heading-link">Knowledge Security</a>
+            </h3>
+            <p class="sidebar-card__body">The growing threats to trust, resilience, and accountability</p>
+            <p class="sidebar-card__meta">
+                <span class="sidebar-card__type">Voices</span>
+                <span aria-hidden="true"> | </span>
+                <time datetime="2026-06-26">26 June 2026</time>
+            </p>
+        </div>
+        
+        <div class="sidebar-card">
+            <h3 class="sidebar-card__heading">
+                <a href="/news/2026-04-02-tcd-research-collaboration/" class="sidebar-card__heading-link">We're collaborating with Trinity College Dublin to investigate how commercial platforms affect trust in public institutions</a>
+            </h3>
+            <p class="sidebar-card__body">The ADAPT Centre at Trinity College Dublin will host the dotPublic research programme for three years, co-led by Professor Dave Lewis and Tony Ageh.</p>
+            <p class="sidebar-card__meta">
+                <span class="sidebar-card__type">News</span>
+                <span aria-hidden="true"> | </span>
+                <time datetime="2026-06-02">2 June 2026</time>
+            </p>
+        </div>
+        
+        <div class="sidebar-card">
+            <h3 class="sidebar-card__heading">
+                <a href="/news/Oxford-internet-institute-speech-june_2026/" class="sidebar-card__heading-link">Digital public service infrastructures for culture</a>
+            </h3>
+            <p class="sidebar-card__body">The internet could have become the greatest public information resource in human achievement. Instead it became a shopping mall built largely around the capture and monetisation of attention and behavioural information.</p>
+            <p class="sidebar-card__meta">
+                <span class="sidebar-card__type">Voices</span>
+                <span aria-hidden="true"> | </span>
+                <time datetime="2026-06-02">2 June 2026</time>
+            </p>
+        </div>
+        
+        
+        <a href="/news" class="sidebar__see-all">See all updates ></a>
+        
+    </div>
+    
+    
+
+</aside>
+
+
+            </div>
+        </main>
+    </div>
+
+    <!-- ── Footer ── -->
+    <footer>
+                <div style="display:flex;flex-direction:column;gap:1.5rem;width:100%;">
+            <div class="footer-container" style="width:100%;">
+                <div class="footer-left">
+                    <ul class="footer-links-main">
+                        <li><a href="/contact">Contact</a></li>
+                       <!--- <li><a href="/media">Media</a></li>--->
+                       <li><a href="/privacy-policy">Privacy</a></li>
+                        <li><a href="/terms-of-use">Terms</a></li>
+                        <li><a href="/accessibility-statement">Accessibility</a></li>
+                    </ul>
+                </div>
+                <div class="footer-right" style="display:flex;align-items:center;gap:2rem;">
+                    <a href="https://www.tcd.ie" target="_blank" rel="noopener" aria-label="Trinity College Dublin">
+                        <img src="/img/logo-trinity-dublin-blue.png" height="80" alt="Trinity College Dublin">
+                    </a>
+                    <a href="https://www.adaptcentre.ie" target="_blank" rel="noopener" aria-label="ADAPT Centre">
+                        <img src="/img/logo-adapt.png" height="80" alt="ADAPT Centre">
+                    </a>
+                    <a href="http://senseaboutscience.org" target="_blank" rel="noopener" aria-label="Sense About Science">
+                        <img src="/img/logo-sense-about-science.png" height="80" alt="Sense About Science">
+                    </a>
+                </div>
+            </div>
+            <div class="legals">
+                Dot-Public Community Interest Company is registered in England and Wales under the company registration number 16550942.<br>
+                Registered office address: 14 Edison Road, London, N8 8AE, UK
+            </div>
+        </div>
+
+    </footer>
+
+    <!-- ── Nav script ── -->
+    <script src="/assets/js/nav.js"></script>
+
+</body>
+</html>
