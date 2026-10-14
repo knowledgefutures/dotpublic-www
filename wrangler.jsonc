@@ -23,7 +23,7 @@
     {
       "binding": "DB",
       "database_name": "dotpublic-www",
-      "database_id": "local",
+      "database_id": "1e6ecedb-c105-4295-82ca-bc7c8339d231",
       "migrations_dir": "src/worker/db/migrations",
     },
   ],
