@@ -46,6 +46,10 @@ serves the earlier site).
 - `src/admin/`: the admin SPA. `form.tsx` builds forms from schemas.
 - `src/shared/`: the content model (`schema.ts`), record types, interface strings, and
   canonical JSON and record hashes.
+- `docs/collection-readme.md`: the collection's README on underlay.org (its
+  `metadata.readme`). Edit it here, then set it with
+  `POST /api/collections/dotpublic/www/metadata` `{"readme": …}`. That makes a new
+  patch version.
 - `import/`: how the collection's first version was made from the earlier dotpublic.org
   (the 2026-10-14 snapshot, scraper, extractor and checker). `pnpm import:extract`
   regenerates `import/out/`, which the render tests use.
