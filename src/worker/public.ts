@@ -206,14 +206,39 @@ export async function serveVariant(c: AppContext): Promise<Response> {
     return new Response(stored.body, { headers: { "content-type": FORMATS[ext]!, ...IMMUTABLE } });
   const original = await c.env.FILES.get(`files/${hash}`);
   if (!original) return c.notFound();
-  const out = await c.env.IMAGES.input(original.body)
-    .transform({ width: Number(width), fit: "scale-down" })
-    .output({ format: FORMATS[ext]!, quality: ext === "avif" ? 55 : 80 });
-  const bytes = await out.response().arrayBuffer();
-  c.executionCtx.waitUntil(
-    c.env.FILES.put(key, bytes, { httpMetadata: { contentType: FORMATS[ext]! } }),
+  // If resizing isn't available, serve the original: heavier, but never a broken image.
+  const resized = await resize(c.env, original, Number(width), FORMATS[ext]!).catch(
+    (e) => (console.error("resize failed", e), null),
   );
-  return new Response(bytes, { headers: { "content-type": FORMATS[ext]!, ...IMMUTABLE } });
+  if (!resized) {
+    const again = await c.env.FILES.get(`files/${hash}`);
+    return new Response(again!.body, {
+      headers: {
+        "content-type":
+          again!.httpMetadata?.contentType ??
+          (await assetType(c.env, hash)) ??
+          "application/octet-stream",
+        "cache-control": "public, max-age=300",
+        ...SECURITY_HEADERS,
+      },
+    });
+  }
+  c.executionCtx.waitUntil(
+    c.env.FILES.put(key, resized, { httpMetadata: { contentType: FORMATS[ext]! } }),
+  );
+  return new Response(resized, { headers: { "content-type": FORMATS[ext]!, ...IMMUTABLE } });
+}
+
+async function resize(
+  env: Env,
+  original: R2ObjectBody,
+  width: number,
+  format: ImageOutputOptions["format"],
+) {
+  const out = await env.IMAGES.input(original.body)
+    .transform({ width, fit: "scale-down" })
+    .output({ format, quality: format === "image/avif" ? 55 : 80 });
+  return out.response().arrayBuffer();
 }
 
 /** The earlier site's image paths (/img/people/…) keep working: each Asset remembers its path. */

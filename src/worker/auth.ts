@@ -139,24 +139,20 @@ async function upsertUser(env: Env, u: { email: string; name: string; sub: strin
       })
       .where(eq(t.users.id, existing.id));
   } else {
-    await d
-      .insert(t.users)
-      .values({
-        id: crypto.randomUUID(),
-        email: u.email,
-        name: u.name,
-        sub: u.sub,
-        role: bootstrap ? "admin" : "none",
-        lastSeenAt: now,
-      });
-  }
-  await d
-    .insert(t.audit)
-    .values({
-      userId: (await d.select().from(t.users).where(eq(t.users.email, u.email)).get())?.id ?? null,
-      action: "sign-in",
-      detail: { email: u.email },
+    await d.insert(t.users).values({
+      id: crypto.randomUUID(),
+      email: u.email,
+      name: u.name,
+      sub: u.sub,
+      role: bootstrap ? "admin" : "none",
+      lastSeenAt: now,
     });
+  }
+  await d.insert(t.audit).values({
+    userId: (await d.select().from(t.users).where(eq(t.users.email, u.email)).get())?.id ?? null,
+    action: "sign-in",
+    detail: { email: u.email },
+  });
 }
 
 export async function currentUser(c: AppContext): Promise<User | null> {

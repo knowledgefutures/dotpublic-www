@@ -173,19 +173,17 @@ export async function publish(env: Env, d: Db, user: User, note: string): Promis
     ),
     d.delete(t.drafts),
     setState(d, "head", { semver: result.semver, hash: result.hash }),
-    d
-      .insert(t.audit)
-      .values({
-        userId: user.id,
-        action: "publish",
-        detail: {
-          semver: result.semver,
-          note,
-          records: records.length,
-          deletes: deletes.length,
-          schemasChanged,
-        },
-      }),
+    d.insert(t.audit).values({
+      userId: user.id,
+      action: "publish",
+      detail: {
+        semver: result.semver,
+        note,
+        records: records.length,
+        deletes: deletes.length,
+        schemasChanged,
+      },
+    }),
   ];
   if (schemasChanged)
     statements.push(

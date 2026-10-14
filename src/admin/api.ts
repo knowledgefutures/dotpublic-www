@@ -1,0 +1,138 @@
+// The admin's calls to /api/admin, and the shapes it gets back.
+
+export type Json = Record<string, any>;
+export type Schema = Json;
+export type User = {
+  id: string;
+  email: string;
+  name: string;
+  role: "admin" | "editor" | "none";
+  personId: string | null;
+};
+export type DraftSummary = {
+  type: string;
+  id: string;
+  label: string;
+  kind: "new" | "change" | "delete";
+  updatedBy: string;
+  updatedAt: string;
+  problems: string[];
+};
+export type Version = {
+  semver: string;
+  seq: number;
+  hash: string;
+  createdAt: string;
+  message: string | null;
+};
+export type Overview = {
+  head: { semver: string; hash: string } | null;
+  lastSync: string | null;
+  collection: { name: string; url: string; visibility?: string; ark?: string | null };
+  drafts: DraftSummary[];
+  conflicts: string[];
+  versions: Version[];
+};
+export type RecordRow = {
+  id: string;
+  label: string;
+  locale: string | null;
+  draft: "new" | "change" | "delete" | null;
+};
+export type RecordDetail = {
+  type: string;
+  id: string;
+  published: Json | null;
+  hash: string | null;
+  draft: { data: Json | null; baseHash: string | null; updatedAt: string } | null;
+};
+export type PageGroup = {
+  group: string;
+  type: string;
+  route: string;
+  items: Record<string, { id: string; title: string; status: string | null; draft: string | null }>;
+};
+export type Pages = {
+  locales: string[];
+  languages: { locale: string; label: string }[];
+  groups: PageGroup[];
+};
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly details: string[] = [],
+  ) {
+    super(message);
+  }
+}
+
+async function call<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  raw?: { type: string; bytes: ArrayBuffer },
+): Promise<T> {
+  const res = await fetch(`/api/admin${path}`, {
+    method,
+    headers: raw
+      ? { "content-type": raw.type }
+      : body !== undefined
+        ? { "content-type": "application/json" }
+        : {},
+    body: raw ? raw.bytes : body !== undefined ? JSON.stringify(body) : null,
+  });
+  if (res.status === 401) {
+    location.href = `/auth/login?returnTo=${encodeURIComponent(location.pathname)}`;
+    throw new ApiError("Signed out", 401);
+  }
+  const json = (await res.json().catch(() => ({}))) as Json;
+  if (!res.ok) throw new ApiError(json.error ?? `${res.status}`, res.status, json.details ?? []);
+  return json as T;
+}
+
+const enc = encodeURIComponent;
+export const api = {
+  me: () => call<User>("GET", "/me"),
+  overview: () => call<Overview>("GET", "/overview"),
+  schemas: () => call<Record<string, Schema>>("GET", "/schemas"),
+  records: (type: string) => call<RecordRow[]>("GET", `/records/${enc(type)}`),
+  record: (type: string, id: string) =>
+    call<RecordDetail>("GET", `/records/${enc(type)}/${enc(id)}`),
+  saveDraft: (type: string, id: string, data: Json | null) =>
+    call<{ ok: true; problems: string[] }>("PUT", `/drafts/${enc(type)}/${enc(id)}`, { data }),
+  discardDraft: (type: string, id: string) =>
+    call<{ ok: true }>("DELETE", `/drafts/${enc(type)}/${enc(id)}`),
+  pages: () => call<Pages>("GET", "/pages"),
+  upload: async (file: File) =>
+    call<{
+      file: { $file: string };
+      mediaType: string;
+      bytes: number;
+      width?: number;
+      height?: number;
+    }>("POST", "/upload", undefined, {
+      type: file.type || "application/octet-stream",
+      bytes: await file.arrayBuffer(),
+    }),
+  publish: (note: string) =>
+    call<{
+      semver: string;
+      hash: string;
+      changes: { added: number; removed: number; updated: number };
+    }>("POST", "/publish", { note }),
+  sync: () =>
+    call<{ from: string | null; to: string; versions: number; files: number }>("POST", "/sync"),
+  history: () =>
+    call<{
+      versions: Version[];
+      audit: { id: number; at: string; user: string | null; action: string; detail: Json | null }[];
+    }>("GET", "/history"),
+  users: () => call<(User & { lastSeenAt: string | null; createdAt: string })[]>("GET", "/users"),
+  updateUser: (id: string, patch: { role?: User["role"]; personId?: string | null }) =>
+    call<{ ok: true }>("PATCH", `/users/${enc(id)}`, patch),
+};
+
+/** A record's current state for editing: the draft if there is one, else what's published. */
+export const editable = (r: RecordDetail) => (r.draft ? r.draft.data : r.published);

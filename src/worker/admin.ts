@@ -180,13 +180,11 @@ admin.put("/drafts/:type/:id", async (c) => {
       target: [t.drafts.type, t.drafts.id],
       set: { data, updatedBy: user.id, updatedAt: row.updatedAt },
     });
-  await d
-    .insert(t.audit)
-    .values({
-      userId: user.id,
-      action: data === null ? "draft-delete" : "draft-save",
-      detail: { type, id },
-    });
+  await d.insert(t.audit).values({
+    userId: user.id,
+    action: data === null ? "draft-delete" : "draft-save",
+    detail: { type, id },
+  });
   return c.json({ ok: true, problems: data ? validate(type, data) : [] });
 });
 
