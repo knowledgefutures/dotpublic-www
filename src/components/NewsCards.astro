@@ -1,0 +1,46 @@
+---
+// News in the sidebar: the latest few, as on the live site.
+import { formatDate, newsIn, siteFor, withLocale, t } from "../lib/site.ts";
+
+type Props = { locale: string; exclude?: string; category?: "news" | "voices"; limit?: number; heading?: boolean };
+const { locale, exclude, category, limit = 3, heading = true } = Astro.props;
+const labels = Object.fromEntries((siteFor(locale).newsCategories ?? []).map((c) => [c.slug, c.label]));
+const items = newsIn(locale)
+  .filter((n) => n.path !== exclude && (!category || n.item.category === category))
+  .slice(0, limit);
+const newsPath = withLocale(locale, "/news/");
+---
+
+{
+  items.length > 0 && (
+    <div class="sidebar-news">
+      {heading && (
+        <h2 class="sidebar-card__heading">
+          <a href={newsPath} class="sidebar-card__heading-link">
+            {t(locale, "latestUpdates")}
+          </a>
+        </h2>
+      )}
+      {items.map((n) => (
+        <div class="sidebar-card">
+          <h3 class="sidebar-card__heading">
+            <a href={n.path} class="sidebar-card__heading-link">
+              {n.item.title}
+            </a>
+          </h3>
+          {n.item.summary && <p class="sidebar-card__body">{n.item.summary}</p>}
+          <p class="sidebar-card__meta">
+            <span class="sidebar-card__type">{labels[n.item.category] ?? n.item.category}</span>
+            {n.item.date && (
+              <>
+                <span aria-hidden="true"> | </span>
+                <time datetime={n.item.date}>{formatDate(n.item.date, locale)}</time>
+              </>
+            )}
+          </p>
+        </div>
+      ))}
+    </div>
+  )
+}
+<a href={newsPath} class="sidebar__see-all">{t(locale, "seeAllUpdates")} &gt;</a>

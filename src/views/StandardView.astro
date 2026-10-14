@@ -1,0 +1,117 @@
+---
+// One of the nine standards. The informing instruments and the organisations are their
+// own records, shared by every standard that cites them.
+import NewsCards from "../components/NewsCards.astro";
+import Provenance from "../components/Provenance.astro";
+import TranslationNotice from "../components/TranslationNotice.astro";
+import { get, markdown, resolveHref, standardsIn, t, withLocale, stringLocale, type Route } from "../lib/site.ts";
+
+type Props = { route: Extract<Route, { kind: "standard" }> };
+const { route } = Astro.props;
+const { standard: s, locale, path } = route;
+const indexPath = withLocale(locale, "/standards/");
+const heading = t(locale, "standardsHeading");
+const instruments = (s.instruments ?? []).map((id) => get("Instrument", id)).filter((i) => i !== undefined);
+const orgs = (s.organisations ?? []).map((o) => ({ ...o, org: get("Organization", o.organization) })).filter((o) => o.org);
+const related = (s.related ?? []).map((r) => ({ ...r, href: resolveHref(r.href, path) }));
+---
+
+<nav aria-label={t(locale, "breadcrumbLabel")} class="breadcrumb">
+  <a href={indexPath}>{heading}</a>
+  <span class="breadcrumb__sep" aria-hidden="true">/</span>
+  <span aria-current="page">{s.name}</span>
+</nav>
+<div class="layout-with-sidebar">
+  <article class="main-column page-content">
+    <TranslationNotice route={route} status={s.translationStatus} />
+    <h1>{s.name}</h1>
+    <p class="standard-summary">{s.summary}</p>
+    <Fragment set:html={markdown(s.body, path)} />
+
+    {
+      s.requirements && s.requirements.length > 0 && (
+        <section aria-labelledby="requirements">
+          <h2 id="requirements">{s.requirementsHeading}</h2>
+          <Fragment set:html={markdown(s.requirementsIntro, path)} />
+          <ul>
+            {s.requirements.map((r) => (
+              <li set:html={markdown(r, path, true)} />
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    {
+      instruments.length > 0 && (
+        <section aria-labelledby="instruments">
+          <h2 id="instruments">{s.instrumentsHeading}</h2>
+          <ul class="cites">
+            {instruments.map((i) => (
+              <li lang="en">
+                <span class="cites__issuer">{i.issuer} |</span> {i.url ? <a href={i.url} rel="noopener">{i.title}</a> : i.title}
+                {i.note && ` (${i.note})`}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    {
+      orgs.length > 0 && (
+        <section aria-labelledby="organisations">
+          <h2 id="organisations">{s.organisationsHeading}</h2>
+          <ul class="cites">
+            {orgs.map((o) => (
+              <li lang="en">
+                {o.label ? <Fragment set:html={markdown(o.label, path, true)} /> : o.org!.url ? <a href={o.org!.url} rel="noopener">{o.org!.name}</a> : o.org!.name}
+                {(o.descriptor ?? o.org!.descriptor) && <span class="cites__issuer"> | {o.descriptor ?? o.org!.descriptor}</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    {
+      related.length > 0 && (
+        <div class="related-items">
+          <span class="related-items__label" lang={stringLocale(locale, "relatedStandards")}>
+            {t(locale, "relatedStandards")}:
+          </span>
+          {related.map((r, i) => (
+            <>
+              {i > 0 && (
+                <span class="related-items__sep" aria-hidden="true">
+                  |
+                </span>
+              )}
+              <a href={r.href}>{r.label}</a>
+            </>
+          ))}
+        </div>
+      )
+    }
+
+    <Provenance locale={locale} type="Standard" id={route.id} provenance={s.provenance} historyPath={`${path}history/`} pagePath={path} />
+  </article>
+
+  <aside class="sidebar detail-sidebar" aria-label={t(locale, "relatedContentLabel")}>
+    <nav class="subnav-panel" aria-label={heading}>
+      <a href={indexPath} class="subnav-panel__heading">{heading}</a>
+      <ul class="subnav-panel__list">
+        {
+          standardsIn(locale).map((r) => (
+            <li>
+              <a href={r.path} aria-current={r.path === path ? "page" : undefined}>
+                {r.standard.name}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <NewsCards locale={locale} />
+  </aside>
+</div>

@@ -1,0 +1,25 @@
+---
+// A page's sections in order. Each is its own record; its heading gets an anchor from
+// the section's id, so a section can be linked to and traced to its record.
+import PeopleList from "./PeopleList.astro";
+import { markdown, sectionsOf } from "../lib/site.ts";
+import type { Page } from "../lib/types.ts";
+
+type Props = { page: Page; locale: string; path: string; skipFirstHeading?: boolean };
+const { page, locale, path, skipFirstHeading = false } = Astro.props;
+const anchorOf = (id: string) => id.slice(id.indexOf(".") + 1, id.lastIndexOf("@"));
+---
+
+{
+  sectionsOf(page).map(({ id, section: s }, i) => {
+    const H = s.level === 2 ? "h2" : "h1";
+    return (
+      <>
+        {s.heading && !(skipFirstHeading && i === 0) && <H id={s.anchor ?? anchorOf(id)}>{s.heading}</H>}
+        <Fragment set:html={markdown(s.body, path)} />
+        {s.people && <PeopleList locale={locale} path={path} display={s.people.display} entries={s.people.entries} />}
+        <Fragment set:html={markdown(s.bodyAfter, path)} />
+      </>
+    );
+  })
+}

@@ -1,5 +1,11 @@
 node_modules/
 dist/
+.astro/
+.collection/
+public/media/
+public/img/*
+!public/img/open-nav.svg
+!public/img/close-nav.svg
 .env
 .env.local
 *.local

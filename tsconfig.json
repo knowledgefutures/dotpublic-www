@@ -1,0 +1,10 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "noUncheckedIndexedAccess": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true
+  },
+  "include": [".astro/types.d.ts", "src", "scripts"],
+  "exclude": ["dist", "import", "collection", ".collection", "tools"]
+}

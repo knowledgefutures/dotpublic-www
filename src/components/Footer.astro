@@ -1,0 +1,42 @@
+---
+import Picture from "./Picture.astro";
+import { get, markdown, resolveHref, siteFor, stringLocale, t } from "../lib/site.ts";
+
+type Props = { locale: string; path: string };
+const { locale, path } = Astro.props;
+const site = siteFor(locale);
+const partners = (site.partners ?? []).map((p) => ({ ...p, org: get("Organization", p.organization) })).filter((p) => p.org);
+---
+
+<footer>
+  <div class="footer-stack">
+    <div class="footer-container">
+      <div class="footer-left">
+        <ul class="footer-links-main">
+          {
+            site.footerLinks.map((l) => (
+              <li>
+                <a href={resolveHref(l.href, path)}>{l.label}</a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div class="footer-right" aria-label={t(locale, "footerPartners")}>
+        {
+          partners.map((p) => (
+            <a href={p.org!.url} rel="noopener">
+              <Picture asset={p.org!.logo} width={160} locale={locale} alt={p.label ?? p.org!.name} />
+            </a>
+          ))
+        }
+      </div>
+    </div>
+    <div class="legals" set:html={markdown(site.legal, path)} />
+    <ul class="footer-secondary legals">
+      <li>
+        <a href="/about-this-site/" hreflang="en" lang={stringLocale(locale, "aboutThisSite")}>{t(locale, "aboutThisSite")}</a>
+      </li>
+    </ul>
+  </div>
+</footer>

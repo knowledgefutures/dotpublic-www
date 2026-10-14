@@ -1,0 +1,42 @@
+---
+// A section's people: cards (photo, role, bio) on the People page, a list of names and
+// roles elsewhere. Each person is one Person record, whichever page shows them.
+import Picture from "./Picture.astro";
+import { get, localized, markdown, resolveHref, withLocale } from "../lib/site.ts";
+import type { PeopleEntry } from "../lib/types.ts";
+
+type Props = { locale: string; path: string; display: "cards" | "list"; entries: PeopleEntry[] };
+const { locale, path, display, entries } = Astro.props;
+const people = entries
+  .map((e) => ({ id: e.person, entry: e, person: get("Person", e.person) }))
+  .filter((p) => p.person)
+  .map((p) => ({ ...p, name: p.entry.name ?? p.person!.name, role: p.entry.role ?? localized(p.person!.role, locale) }));
+const peoplePage = resolveHref(withLocale(locale, "/people/"), path);
+---
+
+{
+  display === "cards" ? (
+    <div class="people-group">
+      {people.map((p) => (
+        <article class="person" id={p.id}>
+          <Picture asset={p.person!.photo} width={240} locale={locale} alt={p.person!.name} class="person__photo" />
+          <div class="person__body">
+            <h3 class="person__name">
+              {p.name} {p.role && <span class="person__skill">– {p.role}</span>}
+            </h3>
+            <div class="person__bio" set:html={markdown(localized(p.person!.bio, locale), path)} />
+          </div>
+        </article>
+      ))}
+    </div>
+  ) : (
+    <ul>
+      {people.map((p) => (
+        <li>
+          <a href={`${peoplePage}#${p.id}`}>{p.name}</a>
+          {p.role && ` – ${p.role}`}
+        </li>
+      ))}
+    </ul>
+  )
+}

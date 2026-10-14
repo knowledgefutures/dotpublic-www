@@ -1,0 +1,64 @@
+---
+// The page's provenance line (standards.md §Provenance and §AI & Automation Disclosure):
+// who edited it and when, what AI and human involvement it declares, and the record it's
+// built from, in the exact collection version, with a link to its history.
+import { data, formatDate, get, hashOf, recordUrl, stringLocale, t, versionUrl } from "../lib/site.ts";
+import type { Provenance } from "../lib/types.ts";
+
+type Props = { locale: string; type: string; id: string; provenance: Provenance; historyPath: string; pagePath: string };
+const { locale, type, id, provenance: p, historyPath, pagePath } = Astro.props;
+const editor = p.editedBy ? (get("Person", p.editedBy)?.name ?? p.editedByName) : p.editedByName;
+const record = recordUrl(type, id);
+const version = versionUrl();
+const hash = hashOf(type, id);
+const report = `mailto:info@dotpublic.org?subject=${encodeURIComponent(`Problem with ${pagePath} (${data.source.collection} ${data.version.semver}, ${type} ${id})`)}`;
+const L = (k: Parameters<typeof t>[1]) => ({ text: t(locale, k), lang: stringLocale(locale, k) !== locale ? stringLocale(locale, k) : undefined });
+---
+
+<hr class="page-provenance__rule" />
+<div class="page-provenance">
+  <p class="page-provenance__line">
+    {
+      editor && (
+        <>
+          <span class="page-provenance__item">
+            <span lang={L("editedBy").lang}>{L("editedBy").text}</span> {editor}
+          </span>
+          <span class="page-provenance__sep" aria-hidden="true">·</span>
+        </>
+      )
+    }
+    {
+      p.updated && (
+        <>
+          <span class="page-provenance__item">
+            <span lang={L("lastUpdated").lang}>{L("lastUpdated").text}</span> <time datetime={p.updated}>{formatDate(p.updated, locale)}</time>
+          </span>
+          <span class="page-provenance__sep" aria-hidden="true">·</span>
+        </>
+      )
+    }
+    <span class="page-provenance__item"><a href={historyPath} lang={L("history").lang}>{L("history").text}</a></span>
+  </p>
+  <p class="page-provenance__line">
+    <span lang={L("source").lang}>{L("source").text}:</span>{" "}
+    {version ? <a href={version}>{data.source.collection} {data.version.semver}</a> : <span>{data.source.collection} ({data.version.semver})</span>}
+    <span class="page-provenance__sep" aria-hidden="true">·</span>
+    <span lang={L("sourceRecord").lang}>{L("sourceRecord").text}</span>{" "}
+    {record ? <a href={record}><code>{type}/{id}</code></a> : <code>{type}/{id}</code>}
+    {hash && <span class="page-provenance__sep" aria-hidden="true">·</span>}
+    {hash && <code title={`SHA-256 ${hash}`}>{hash.slice(0, 12)}</code>}
+  </p>
+  {
+    p.collaboration && p.collaboration.length > 0 && (
+      <div class="page-provenance__tags">
+        {p.collaboration.map((c) => (
+          <span class={`page-provenance__tag page-provenance__tag--${c.by}`}>
+            {c.by === "ai" ? t(locale, "aiTag") : t(locale, "humanTag")} · {c.task.charAt(0).toUpperCase() + c.task.slice(1)}
+          </span>
+        ))}
+      </div>
+    )
+  }
+  <p class="page-provenance__report"><a href={report} lang={L("reportProblem").lang}>{L("reportProblem").text}</a></p>
+</div>

@@ -7,18 +7,40 @@
   },
   "packageManager": "pnpm@10.33.3",
   "scripts": {
+    "data": "node --env-file-if-exists=.env.local scripts/load-collection.ts && node scripts/images.ts",
+    "data:local": "COLLECTION_SOURCE=local node scripts/load-collection.ts && node scripts/images.ts",
+    "dev": "astro dev",
+    "build": "pnpm data && astro build && node scripts/check-dist.ts",
+    "build:local": "pnpm data:local && astro build && node scripts/check-dist.ts",
+    "check:dist": "node scripts/check-dist.ts",
+    "preview": "astro preview",
+    "test": "vitest run",
+    "lint": "oxlint src scripts tools",
+    "fmt": "oxfmt src scripts tools",
+    "fmt:check": "oxfmt --check src scripts tools",
+    "typecheck": "astro check",
     "import:scrape": "python3 -I tools/scrape.py import/snapshot-2026-10-14",
     "import:extract": "node tools/extract.ts import/snapshot-2026-10-14 collection",
     "collection:check": "node tools/check.ts collection",
-    "collection:push": "node --env-file=.env.local tools/push.ts collection dotpublic/www",
-    "typecheck": "tsc --noEmit"
+    "collection:push": "node --env-file=.env.local tools/push.ts collection dotpublic/www"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.10",
     "@cfworker/json-schema": "^4.1.1",
     "@types/node": "^26.6.5",
     "@types/turndown": "^5.0.6",
     "cheerio": "^1.2.0",
+    "domhandler": "^6.0.1",
+    "oxfmt": "^0.73.0",
+    "oxlint": "^1.88.0",
     "turndown": "^7.2.4",
-    "typescript": "^7.0.2"
+    "typescript": "^6.0.3",
+    "vitest": "^5.0.4"
+  },
+  "dependencies": {
+    "astro": "^7.3.8",
+    "diff": "^9.0.0",
+    "marked": "^18.1.1",
+    "sharp": "^0.35.5"
   }
 }

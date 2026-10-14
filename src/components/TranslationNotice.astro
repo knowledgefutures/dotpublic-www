@@ -1,0 +1,27 @@
+---
+// Shown on a translation of an earlier version of the English page, so readers know it
+// may not say what the English now says (Provenance, Transparency).
+import { routes, t, stringLocale, type Route } from "../lib/site.ts";
+
+type Props = { route: Route; status: "current" | "outdated" | undefined };
+const { route, status } = Astro.props;
+const english = routes().find((r) => r.group === route.group && r.locale === "en" && r.kind === route.kind);
+---
+
+{
+  status === "outdated" && (
+    <div class="translation-notice" role="note" lang={stringLocale(route.locale, "outdatedTranslation")}>
+      <p>
+        {t(route.locale, "outdatedTranslation")}
+        {english && (
+          <>
+            {" "}
+            <a href={english.path} lang="en" hreflang="en">
+              {t(route.locale, "readCurrentEnglish")}
+            </a>
+          </>
+        )}
+      </p>
+    </div>
+  )
+}

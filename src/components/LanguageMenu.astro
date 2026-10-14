@@ -1,0 +1,41 @@
+---
+// Every language the site is in, each named in its own language, as a menu: a
+// details/summary disclosure over a list of links, so it works without JavaScript and
+// takes more languages without changing shape.
+import { alternates, languages, stringLocale, t, type Route } from "../lib/site.ts";
+
+type Props = { route: Route | undefined; locale: string; id: string };
+const { route, locale, id } = Astro.props;
+const current = languages().find((l) => l.locale === locale);
+const items = route ? alternates(route) : languages().map((l) => ({ ...l, path: l.locale === "en" ? "/" : `/${l.locale}/`, exists: true }));
+---
+
+<details class="lang-menu" id={id}>
+  <summary aria-label={`${t(locale, "language")}: ${current?.label ?? locale}`}>
+    <svg class="lang-menu__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="10"></circle>
+      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
+      <path d="M2 12h20"></path>
+    </svg>
+    <span class="lang-menu__label" lang={locale}>{current?.label ?? locale}</span>
+    <svg class="lang-menu__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+      <path d="m6 9 6 6 6-6"></path>
+    </svg>
+  </summary>
+  <ul class="lang-menu__list" aria-label={t(locale, "languageMenuLabel")} lang={stringLocale(locale, "languageMenuLabel")}>
+    {
+      items.map((l) => (
+        <li>
+          <a href={l.path} lang={l.locale} hreflang={l.locale} aria-current={l.locale === locale ? "true" : undefined}>
+            <span>{l.label}</span>
+            {!l.exists && l.locale !== locale && (
+              <span class="lang-menu__missing" lang={stringLocale(locale, "notTranslated")}>
+                {t(locale, "notTranslated")}
+              </span>
+            )}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</details>

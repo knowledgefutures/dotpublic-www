@@ -57,6 +57,54 @@ Every document record carries `provenance`:
 
 A locale is any BCP 47 tag, so adding a language is adding records, not changing the schema.
 
+## The site
+
+A static Astro site, built from the published collection. Every page, in every language,
+comes from records. Templates hold layout and nothing else, except the draft About this
+site page, which waits on dotPublic's approval and then moves into the collection.
+
+```
+pnpm build         # load the collection from Underlay, make the images, build, check
+pnpm build:local   # the same from ./collection, before it's pushed
+pnpm preview       # serve dist/
+pnpm test          # unit tests (after pnpm data)
+pnpm typecheck     # astro check
+```
+
+The build has three steps:
+
+1. **`scripts/load-collection.ts`** reads the version, its records, its files and every
+   record's history into `.collection/`. It uses `UNDERLAY_API_KEY` from `.env.local`
+   while the collection is private.
+2. **`scripts/images.ts`** makes resized AVIF, WebP and PNG/JPEG variants in
+   `public/media/`. It also keeps each original at its old `/img/` path.
+3. **`astro build`** renders the site. `scripts/check-dist.ts` then fails the build on:
+   - anything loaded from another origin
+   - inline script or style (the CSP forbids both)
+   - a broken internal link
+   - an image without alt text
+   - a page over 800 KB
+
+Each page ends with its provenance:
+
+- who edited it, and when
+- its AI and human disclosure
+- the collection version and record it was built from, with the record's hash
+- a link to its history page
+
+The history page lists every version in which the page or one of its sections changed,
+with the version note, the change note and a word diff.
+
+Languages: the menu lists `SiteSettings.languages`. Interface strings come from each
+language's `SiteSettings.strings`, falling back to English and then `src/lib/strings.ts`.
+A translation of an earlier English page (`translationStatus: "outdated"`) tells readers
+so and links to the current English page.
+
+Hosting: `public/_headers` sets the CSP and security headers, and `public/_redirects` the
+old URLs, both for Cloudflare Pages. `SITE_URL` sets the canonical host. Any value other
+than `https://dotpublic.org` makes robots.txt disallow everything, which is what staging
+wants.
+
 ## Pushing
 
 `pnpm collection:push --message "…"` pushes `collection/` to `dotpublic/www` on

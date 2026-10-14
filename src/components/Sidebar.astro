@@ -1,0 +1,33 @@
+---
+// The section-page sidebar: donate, the About card, the latest news.
+import NewsCards from "./NewsCards.astro";
+import { markdown, resolveHref, siteFor, t } from "../lib/site.ts";
+import type { Page } from "../lib/types.ts";
+
+type Props = { locale: string; path: string; flags: Page["sidebar"] };
+const { locale, path, flags = {} } = Astro.props;
+const site = siteFor(locale);
+---
+
+<aside class="sidebar" aria-label={t(locale, "relatedContentLabel")}>
+  {
+    flags.donate && site.donate && (
+      <p class="donate-button">
+        <a class="donate-link" href={site.donate.href} rel="noopener">
+          {t(locale, "donate")}
+          <span class="donate-link__via">Open Collective</span>
+        </a>
+      </p>
+    )
+  }
+  {
+    flags.about && site.about && (
+      <div class="info-box">
+        <h2>{site.about.heading}</h2>
+        <Fragment set:html={markdown(site.about.body, path)} />
+        {site.about.href && <a href={resolveHref(site.about.href, path)}>{site.about.linkLabel}</a>}
+      </div>
+    )
+  }
+  {flags.latestNews && <NewsCards locale={locale} />}
+</aside>

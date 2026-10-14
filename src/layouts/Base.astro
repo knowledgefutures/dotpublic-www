@@ -1,0 +1,58 @@
+---
+import "../styles/main.css";
+import "../styles/rebuild.css";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import { alternates, DEFAULT_LOCALE, languages, SITE_URL, siteFor, type Route } from "../lib/site.ts";
+
+type Props = {
+  route: Route | undefined;
+  locale: string;
+  path: string;
+  title: string;
+  description?: string | undefined;
+  jsonLd?: Record<string, unknown> | undefined;
+  noindex?: boolean;
+};
+const { route, locale, path, title, description, jsonLd, noindex = false } = Astro.props;
+const site = siteFor(locale);
+const dir = languages().find((l) => l.locale === locale)?.dir ?? "ltr";
+const fullTitle = path === "/" || title === site.siteName ? site.siteName : `${title} – ${site.siteName}`;
+const alts = route ? alternates(route).filter((a) => a.exists) : [];
+// JSON-LD sits in a data block; "</" is escaped so text can't close the script element.
+const ld = jsonLd ? JSON.stringify(jsonLd).replace(/</g, "\\u003c") : undefined;
+---
+
+<!doctype html>
+<html lang={locale} dir={dir}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    {description && <meta name="description" content={description} />}
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={SITE_URL + path} />
+    {alts.map((a) => <link rel="alternate" hreflang={a.locale} href={SITE_URL + a.path} />)}
+    {alts.some((a) => a.locale === DEFAULT_LOCALE) && <link rel="alternate" hreflang="x-default" href={SITE_URL + alts.find((a) => a.locale === DEFAULT_LOCALE)!.path} />}
+    <link rel="icon" href="/img/logo.svg" type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" title={`${site.siteName} — RSS`} href={locale === DEFAULT_LOCALE ? "/news/feed.xml" : `/${locale}/news/feed.xml`} />
+    <link rel="preload" href="/fonts/Atkinson-Hyperlegible-Regular-102a.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin />
+    <meta property="og:title" content={title} />
+    <meta property="og:site_name" content={site.siteName} />
+    <meta property="og:url" content={SITE_URL + path} />
+    <meta property="og:locale" content={locale} />
+    {description && <meta property="og:description" content={description} />}
+    <meta property="og:image" content={`${SITE_URL}/img/logo.png`} />
+    {ld && <script type="application/ld+json" set:html={ld} />}
+  </head>
+  <body>
+    <Header route={route} locale={locale} path={path} />
+    <div class="container">
+      <main id="main" tabindex="-1">
+        <slot />
+      </main>
+    </div>
+    <Footer locale={locale} path={path} />
+  </body>
+</html>

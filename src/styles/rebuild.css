@@ -1,0 +1,388 @@
+/* Additions and fixes from the rebuild, on top of main.css (the live site's stylesheet,
+   kept as it was). Everything here uses main.css's tokens. */
+
+/* ── Fixes ──────────────────────────────────────────────────────────────────── */
+
+/* White on yellow was 1.2:1; charcoal on yellow is 12:1. */
+.news-pill--active,
+.news-pill--active:hover {
+  color: var(--charcoal);
+}
+
+/* Focus rings for keyboard users only, on everything focusable. */
+a:focus,
+button:focus {
+  outline: none;
+}
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--cerulean);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* The footer's inline styles, moved here so the CSP can forbid inline styles. */
+.footer-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+}
+.footer-container {
+  width: 100%;
+}
+.footer-right {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+}
+.footer-right img {
+  height: 80px;
+  width: auto;
+}
+.legals {
+  margin: 0 auto;
+  width: 100%;
+  color: var(--charcoal);
+}
+.legals p {
+  margin: 0;
+}
+.footer-secondary {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  font-size: 0.85rem;
+}
+.footer-secondary a {
+  color: var(--charcoal);
+}
+@media (max-width: 640px) {
+  footer {
+    padding: 3rem 1.5rem;
+  }
+  .footer-right img {
+    height: 60px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* The mobile menu opens as a #target without JavaScript. */
+.nav-overlay:target {
+  display: flex;
+}
+
+/* The list view and its toggle need JavaScript; without it the grid is the page. */
+.view-toggle {
+  display: none;
+}
+.js .view-toggle {
+  display: flex;
+}
+#view-list.is-shown {
+  display: block;
+}
+[hidden] {
+  display: none !important;
+}
+
+/* ── Skip link ──────────────────────────────────────────────────────────────── */
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -3rem;
+  z-index: 200;
+  background: var(--deep-blue);
+  color: #fff;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  font-family: "Inter", sans-serif;
+  font-weight: 600;
+  text-decoration: none;
+}
+.skip-link:focus-visible {
+  top: 1rem;
+}
+
+/* ── Language menu ──────────────────────────────────────────────────────────── */
+/* A disclosure (details/summary) over a list of links: it opens without JS, and the
+   list grows with the languages. Keeps the old switcher's white pill. */
+
+.lang-menu {
+  position: relative;
+  align-self: flex-end;
+  margin: 0 -0.85rem -0.3rem;
+}
+.lang-menu > summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+  background: #fff;
+  padding: 0.3rem 0.85rem;
+  border-radius: 999px;
+  font-family: "Inter", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--dot-blue);
+  white-space: nowrap;
+}
+.lang-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.lang-menu > summary:hover {
+  color: var(--deep-blue);
+}
+.lang-menu__icon,
+.lang-menu__chevron {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.lang-menu[open] .lang-menu__chevron {
+  transform: rotate(180deg);
+}
+.lang-menu__list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.4rem);
+  z-index: 50;
+  min-width: 12rem;
+  list-style: none;
+  background: #fff;
+  border: 1px solid var(--light-grey);
+  border-radius: 6px;
+  box-shadow: 0 6px 24px rgb(0 40 85 / 0.12);
+  padding: 0.35rem 0;
+}
+.lang-menu__list a {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 1rem;
+  font-family: "Inter", sans-serif;
+  font-size: 0.95rem;
+  color: var(--charcoal);
+  text-decoration: none;
+}
+.lang-menu__list a:hover {
+  background: var(--dove-wing);
+  color: var(--deep-blue);
+}
+.lang-menu__list a[aria-current="true"] {
+  font-weight: 700;
+  color: var(--dot-blue);
+}
+.lang-menu__list a[aria-current="true"]::after {
+  content: "✓";
+  speak: never;
+}
+.lang-menu__missing {
+  color: var(--mid-grey);
+  font-size: 0.75rem;
+  font-weight: 400;
+  align-self: center;
+}
+
+/* In the mobile menu the list is part of the page, not a popover. */
+.nav-overlay-lang .lang-menu {
+  margin: 0;
+}
+.nav-overlay-lang .lang-menu > summary {
+  font-size: 19px;
+  font-weight: 700;
+  padding: 0;
+  background: none;
+}
+.nav-overlay-lang .lang-menu__list {
+  position: static;
+  box-shadow: none;
+  border: 0;
+  margin-top: 0.75rem;
+  padding: 0;
+  background: none;
+}
+.nav-overlay-lang .lang-menu__list a {
+  padding: 0.6rem 0;
+  font-size: 1.1rem;
+}
+
+@media (max-width: 968px) {
+  .header-container > .lang-menu {
+    margin: 0 1rem 0 auto;
+  }
+}
+@media (max-width: 640px) {
+  .header-container > .lang-menu {
+    margin: 0 0 0 auto;
+  }
+  .header-container > .lang-menu > summary {
+    padding: 0.3rem 0.7rem;
+  }
+  .header-container > .lang-menu .lang-menu__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+}
+
+/* ── Donate (drawn here; the live site loaded Open Collective's image) ──────── */
+
+.donate-link {
+  display: inline-block;
+  background: var(--dot-blue);
+  color: #fff;
+  font-family: "Inter", sans-serif;
+  font-weight: 600;
+  font-size: 1rem;
+  padding: 0.7rem 1.4rem;
+  border-radius: 6px;
+  text-decoration: none;
+}
+.donate-link:hover {
+  background: var(--deep-blue);
+}
+.donate-link__via {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 400;
+  opacity: 0.9;
+}
+
+/* ── Provenance ─────────────────────────────────────────────────────────────── */
+
+.page-provenance__line + .page-provenance__line {
+  margin-top: 0.35rem;
+}
+.page-provenance code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8em;
+}
+.page-provenance__report {
+  margin-top: 0.75rem;
+}
+
+.translation-notice {
+  background: #fff8db;
+  border-left: 4px solid var(--amber);
+  padding: 0.75rem 1rem;
+  margin: 0 0 1.75rem;
+  font-size: 0.95rem;
+}
+.translation-notice p {
+  margin: 0;
+}
+.translation-notice a {
+  font-weight: 600;
+}
+
+/* ── Standards ──────────────────────────────────────────────────────────────── */
+
+.standard-summary {
+  font-weight: 700;
+}
+.standard-list {
+  list-style: none;
+  margin-left: 0 !important;
+}
+.standard-list li {
+  border-top: 1px solid var(--light-grey);
+  padding: 0.9rem 0;
+  margin: 0;
+}
+.standard-list li:last-child {
+  border-bottom: 1px solid var(--light-grey);
+}
+.standard-list a {
+  font-family: "Inter", sans-serif;
+  font-weight: 700;
+}
+.cites {
+  list-style: none;
+  margin-left: 0 !important;
+}
+.cites li {
+  margin-bottom: 0.55rem;
+}
+.cites__issuer {
+  color: var(--mid-grey);
+}
+
+/* ── History pages ──────────────────────────────────────────────────────────── */
+
+.history-intro {
+  color: var(--mid-grey);
+}
+.history-list {
+  list-style: none;
+  margin-left: 0 !important;
+  border-top: 1px solid var(--light-grey);
+}
+.history-list > li {
+  border-bottom: 1px solid var(--light-grey);
+  padding: 1.25rem 0;
+}
+.history-list h2 {
+  font-size: 1.1rem !important;
+  margin: 0 0 0.35rem !important;
+}
+.history-meta {
+  font-family: "Inter", sans-serif;
+  font-size: 0.85rem;
+  color: var(--mid-grey);
+  margin-bottom: 0.5rem !important;
+}
+.history-meta code,
+.history-hash {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+.history-part {
+  margin-top: 0.75rem;
+}
+.history-part__label {
+  font-family: "Inter", sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.diff {
+  font-size: 0.9rem;
+  background: #fff;
+  border: 1px solid var(--light-grey);
+  border-radius: 4px;
+  padding: 0.75rem 1rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.diff ins {
+  background: #dcfce7;
+  text-decoration: underline;
+  text-decoration-color: #166534;
+}
+.diff del {
+  background: #fee2e2;
+  text-decoration: line-through;
+}
+
+/* ── Not found ──────────────────────────────────────────────────────────────── */
+
+.not-found {
+  min-height: 40vh;
+}

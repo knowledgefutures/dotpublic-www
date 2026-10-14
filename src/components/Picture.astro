@@ -1,0 +1,21 @@
+---
+import { picture } from "../lib/site.ts";
+
+type Props = { asset: string | undefined; width: number; locale: string; alt?: string; class?: string; loading?: "lazy" | "eager"; decorative?: boolean };
+const { asset, width, locale, alt, class: className, loading = "lazy", decorative = false } = Astro.props;
+const p = picture(asset, width, locale, alt);
+---
+
+{
+  p &&
+    (p.svg ? (
+      <img src={p.src} alt={decorative ? "" : p.alt} lang={p.altLang !== locale ? p.altLang : undefined} width={p.width} height={p.height} class={className} loading={loading} decoding="async" />
+    ) : (
+      <picture>
+        {p.sources.map((s) => (
+          <source type={s.type} srcset={s.srcset} sizes={`${width}px`} />
+        ))}
+        <img src={p.src} alt={decorative ? "" : p.alt} lang={p.altLang !== locale ? p.altLang : undefined} width={p.width} height={p.height} class={className} loading={loading} decoding="async" />
+      </picture>
+    ))
+}

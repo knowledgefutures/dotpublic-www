@@ -1,0 +1,39 @@
+---
+import Base from "../layouts/Base.astro";
+import PageView from "../views/PageView.astro";
+import StandardView from "../views/StandardView.astro";
+import NewsView from "../views/NewsView.astro";
+import ListingView from "../views/ListingView.astro";
+import HistoryView from "../views/HistoryView.astro";
+import { jsonLdFor } from "../lib/jsonld.ts";
+import { routes, type Route } from "../lib/site.ts";
+
+export function getStaticPaths() {
+  return routes().map((route) => ({
+    params: { path: route.path === "/" ? undefined : route.path.replace(/^\/|\/$/g, "") },
+    props: { route },
+  }));
+}
+
+const { route } = Astro.props as { route: Route };
+const title =
+  route.kind === "standard"
+    ? route.standard.name
+    : route.kind === "news"
+      ? route.item.title
+      : route.kind === "history"
+        ? route.title
+        : route.kind === "category"
+          ? route.page.title
+          : route.page.title;
+const description =
+  route.kind === "standard" ? route.standard.summary : route.kind === "news" ? (route.item.summary ?? route.item.standfirst) : route.kind === "page" ? route.page.description : undefined;
+---
+
+<Base route={route} locale={route.locale} path={route.path} title={route.kind === "history" ? `History: ${title}` : title} description={description} jsonLd={jsonLdFor(route)} noindex={route.kind === "history"}>
+  {route.kind === "page" && <PageView route={route} />}
+  {route.kind === "standard" && <StandardView route={route} />}
+  {route.kind === "news" && <NewsView route={route} />}
+  {route.kind === "category" && <ListingView route={route} category={route.category} />}
+  {route.kind === "history" && <HistoryView route={route} />}
+</Base>

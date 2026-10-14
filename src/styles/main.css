@@ -1,0 +1,1725 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  --dot-blue: #0044a5;
+  --deep-blue: #002855;
+  --cerulean: #2b70d3;
+  --charcoal: #2d2d2d;
+  --mid-grey: #6b7280;
+  --light-grey: #e5e7eb;
+  --off-white: #f9fafb;
+  --amber: #fa6400;
+  --dove-wing: #f1f5f7;
+  --yellow: #ffee72;
+}
+
+/* Local font faces – expects /fonts/ folder alongside the site */
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src:
+    url("/fonts/Atkinson-Hyperlegible-Regular-102a.woff2") format("woff2"),
+    url("/fonts/Atkinson-Hyperlegible-Regular-102.woff") format("woff");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src:
+    url("/fonts/Atkinson-Hyperlegible-Italic-102a.woff2") format("woff2"),
+    url("/fonts/Atkinson-Hyperlegible-Italic-102.woff") format("woff");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src:
+    url("/fonts/Atkinson-Hyperlegible-Bold-102a.woff2") format("woff2"),
+    url("/fonts/Atkinson-Hyperlegible-Bold-102.woff") format("woff");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src:
+    url("/fonts/Atkinson-Hyperlegible-BoldItalic-102a.woff2") format("woff2"),
+    url("/fonts/Atkinson-Hyperlegible-BoldItalic-102.woff") format("woff");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/InterVariable.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+body {
+  font-family: "Atkinson Hyperlegible", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  line-height: 1.6;
+  color: var(--charcoal);
+  background: #f9fafb;
+}
+
+hr {
+  border: 1px solid var(--light-grey);
+}
+
+/* ── Header ── */
+header {
+  background: #f1f5f7;
+  padding: 1rem 0;
+}
+
+.header-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2em 2rem 1em 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.logo img {
+  height: 60px;
+  width: auto;
+  display: block;
+}
+
+@media (max-width: 640px) {
+  .logo img {
+    height: 28px;
+  }
+}
+
+/* ── Desktop nav ── */
+.nav-desktop ul {
+  list-style: none;
+  display: flex;
+  gap: 2.5rem;
+  line-height: 1;
+  padding-bottom: 0.1em;
+}
+
+.nav-desktop a {
+  text-decoration: none;
+  color: var(--charcoal);
+  font-family: "Inter", sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  transition: color 0.2s;
+  line-height: 1;
+}
+
+.nav-desktop a:hover,
+.nav-desktop a.active {
+  border-bottom: 2px solid;
+  border-color: var(--cerulean);
+}
+
+/* ── Hamburger button ── */
+.nav-toggle {
+  display: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  line-height: 0;
+}
+
+.nav-toggle img {
+  width: 32px;
+  height: 32px;
+}
+
+/* ── Mobile nav overlay ── */
+.nav-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: var(--dove-wing);
+  z-index: 100;
+  flex-direction: column;
+}
+
+.nav-overlay.open {
+  display: flex;
+}
+
+.nav-overlay-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 2rem 2rem 1.5rem;
+  background: var(--dove-wing);
+}
+
+.nav-overlay-header .logo img {
+  height: 40px;
+}
+
+.nav-close {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  line-height: 0;
+}
+
+.nav-close img {
+  width: 40px;
+  height: 40px;
+}
+
+.nav-overlay ul {
+  list-style: none;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.nav-overlay ul li {
+  border-top: 1px solid var(--light-grey);
+}
+
+.nav-overlay ul li:last-child {
+  border-bottom: 1px solid var(--light-grey);
+}
+
+.nav-overlay ul a {
+  display: block;
+  padding: 1.25rem 2rem;
+  font-family: "Inter", sans-serif;
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--cerulean);
+  text-decoration: none;
+  transition: background 0.15s;
+}
+
+.nav-overlay ul a:hover,
+.nav-overlay ul a.active {
+  background: var(--light-grey);
+}
+
+@media (max-width: 968px) {
+  /* was 768px: desktop nav runs out of room below ~950px */
+  .nav-desktop {
+    display: none;
+  }
+  .nav-toggle {
+    display: block;
+  }
+}
+
+/* ── Main content ── */
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem;
+  background: #f9fafb;
+}
+
+/* ── Article / page content ── */
+.page-content {
+  overflow-wrap: anywhere; /* long URLs and Irish/Spanish compounds wrap on narrow phones instead of widening the page */
+  max-width: 740px;
+  padding-top: 1.5em;
+  margin-top: 1em;
+}
+
+.page-content--wide {
+  max-width: 1100px;
+}
+
+.page-content.breadcrumb {
+  border-top: 1px solid #d8d8d8;
+}
+
+.page-content h1 {
+  font-family: "Inter", sans-serif;
+  font-size: 2rem;
+  line-height: 1.25;
+  color: var(--cerulean);
+  margin-bottom: 0.75rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.page-content h2 {
+  font-family: "Inter", sans-serif;
+  font-size: 1.5rem;
+  color: var(--cerulean);
+  margin: 2.5rem 0 1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.page-content h3 {
+  font-family: "Inter", sans-serif;
+  font-size: 1.2rem;
+  color: var(--deep-blue);
+  margin: 2rem 0 0.75rem;
+  font-weight: 600;
+}
+
+.page-content p {
+  margin-bottom: 1.5rem;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--charcoal);
+}
+
+.page-content ul,
+.page-content ol {
+  margin: 0 0 1.5rem 1.5rem;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.page-content li {
+  margin-bottom: 0.4rem;
+}
+
+.page-content a {
+  color: var(--cerulean);
+  text-decoration: underline;
+}
+
+.page-content a:hover {
+  color: var(--deep-blue);
+}
+
+.page-content strong {
+  font-weight: 700;
+}
+
+.page-content blockquote {
+  border-left: 3px solid var(--cerulean);
+  margin: 1.5rem 0;
+  padding: 0.5rem 1.5rem;
+  color: var(--mid-grey);
+  font-style: italic;
+}
+
+/* ── x ── */
+footer {
+  background: var(--dove-wing);
+  color: var(--charcoal);
+  padding: 4rem 0;
+  margin-top: 4rem;
+}
+
+.footer-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 2rem;
+  display: flex;
+  flex-wrap: wrap; /* logos drop below the links on tablets instead of overflowing */
+  gap: 2rem;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.footer-right {
+  flex-wrap: wrap;
+}
+
+.legals {
+  max-width: 1200px;
+  margin: 0 4rem;
+  padding: 0 2rem;
+  font-size: 0.8rem;
+}
+
+.footer-left {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+}
+
+.cc-logo {
+  width: 40px;
+  height: 40px;
+}
+
+.footer-links-main {
+  display: flex;
+  gap: 2rem;
+  list-style: none;
+}
+
+.footer-links-main a {
+  color: var(--charcoal);
+  text-decoration: none;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.footer-links-main a:hover {
+  color: var(--cerulean);
+}
+
+.donate-button {
+  padding: 1rem 0;
+  text-align: center;
+}
+
+.donate-btn:hover {
+  background: #e05900;
+}
+
+/* ── Responsive ── */
+@media (max-width: 968px) {
+  .container {
+    padding: 1.5rem;
+  }
+}
+
+@media (max-width: 640px) {
+  nav a {
+    font-size: 16px;
+  }
+
+  nav ul {
+    gap: 1.5rem;
+  }
+
+  .header-container {
+    gap: 1rem;
+  }
+
+  .footer-container {
+    margin: 0;
+    padding: 0;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .footer-links-main {
+    display: flex;
+    flex-wrap: wrap; /* longer Spanish/Irish labels wrap instead of overflowing */
+    gap: 0.5rem 1rem;
+    list-style: none;
+  }
+
+  .footer-left,
+  .footer-right {
+    flex-direction: column;
+  }
+}
+
+/* ── Language switcher ── */
+.lang-switcher {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  align-self: flex-end;
+  white-space: nowrap;
+  /* White pill lifts cerulean text to 4.82:1 (4.39:1 on dove-wing fails AA) */
+  background: #ffffff;
+  padding: 0.3rem 0.85rem;
+  border-radius: 999px;
+  margin: 0 -0.85rem -0.3rem; /* pill bleeds outwards, so text and nav don't move */
+}
+
+.lang-sep {
+  color: var(--mid-grey);
+  font-size: 13px;
+  line-height: 1;
+  user-select: none;
+}
+
+.lang-switch {
+  font-family: "Inter", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--cerulean);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.lang-switch:hover {
+  color: var(--deep-blue);
+}
+
+/* ── Mobile overlay lang switch ── */
+.nav-overlay-lang {
+  padding: 1.5rem 2rem;
+  border-top: 1px solid var(--light-grey);
+}
+
+.lang-switch--mobile {
+  font-size: 19px; /* 19px bold counts as large text, so 4.39:1 passes (3:1) */
+  font-weight: 700;
+}
+
+/* Hamburger mode: sit the switcher beside the menu button */
+@media (max-width: 968px) {
+  .lang-switcher {
+    margin: 0 1rem 0 auto;
+  }
+}
+
+/* Phones: fit logo, pill and menu button without sideways scroll (down to 320px) */
+@media (max-width: 640px) {
+  .header-container {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+  .lang-switcher {
+    margin: 0 0 0 auto; /* header gap already spaces it from the button */
+    padding: 0.3rem 0.7rem;
+  }
+}
+
+@media (max-width: 400px) {
+  .header-container {
+    padding-left: 1rem;
+    padding-right: 1rem;
+    gap: 0.75rem;
+  }
+  .logo img {
+    height: 24px;
+  }
+  .lang-switcher {
+    gap: 0.3rem;
+    padding: 0.3rem 0.6rem;
+  }
+}
+
+/* ── Accessibility ── */
+a:focus,
+button:focus {
+  outline: 2px solid var(--cerulean);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Section overview layout additions
+   Append this block to main.css (or @import if you move to a build step).
+   Depends on existing CSS variables and base styles in main.css.
+   ───────────────────────────────────────────────────────────────────────────── */
+
+/* ── Breadcrumb ─────────────────────────────────────────────────────────────── */
+
+.breadcrumb {
+  font-family: "Inter", sans-serif;
+  font-size: 0.875rem;
+  color: var(--mid-grey);
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--light-grey);
+  display: flex;
+  align-items: center;
+  gap: 0;
+  flex-wrap: wrap;
+}
+
+.breadcrumb a {
+  color: var(--mid-grey);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.breadcrumb a:hover {
+  color: var(--cerulean);
+  text-decoration: underline;
+}
+
+.breadcrumb__sep {
+  margin: 0 0.4rem;
+  color: var(--light-grey);
+  user-select: none;
+}
+
+.breadcrumb [aria-current="page"] {
+  color: var(--charcoal);
+}
+
+/* ── Two-column layout ───────────────────────────────────────────────────────── */
+
+.layout-with-sidebar {
+  display: flex;
+  gap: 5rem;
+  align-items: flex-start;
+}
+
+.main-column {
+  flex: 1;
+  min-width: 0; /* prevents flex blowout on long content */
+}
+
+/* Override the max-width set on .page-content for this layout —
+   the sidebar constrains the available space naturally */
+.layout-with-sidebar .main-column.page-content {
+  max-width: none;
+}
+
+/* ── Sidebar ─────────────────────────────────────────────────────────────────── */
+
+.sidebar {
+  width: 260px;
+  flex-shrink: 0;
+  padding-top: 1.5em; /* aligns visually with the main column content start */
+}
+
+.sidebar-card {
+  padding-bottom: 1.5rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--light-grey);
+}
+
+.sidebar-card:last-of-type {
+  border-bottom: none;
+  margin-bottom: 0;
+}
+
+.sidebar-card__heading {
+  font-family: "Inter", sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--cerulean);
+  margin-bottom: 0.5rem;
+  line-height: 1.3;
+}
+
+h2.sidebar-card__heading {
+  font-size: 1.4rem;
+  margin-bottom: 1.3rem;
+}
+/* News card headings are h3 — keep them the same visual weight as about card h2 */
+.sidebar-card h3.sidebar-card__heading {
+  font-size: 1rem;
+  color: var(--cerulean);
+}
+
+.sidebar-card__heading-link {
+  color: var(--cerulean);
+  text-decoration: none;
+}
+
+.sidebar-card__heading-link:hover {
+  text-decoration: underline;
+}
+
+.sidebar-card__body {
+  font-size: 0.9rem;
+  color: var(--charcoal);
+  line-height: 1.55;
+  margin-bottom: 0.6rem;
+}
+
+.sidebar-card__link {
+  display: inline-block;
+  font-family: "Inter", sans-serif;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--cerulean);
+  text-decoration: underline;
+  transition: color 0.2s;
+}
+
+.sidebar-card__link:hover {
+  color: var(--deep-blue);
+}
+
+.sidebar-card__meta {
+  font-family: "Inter", sans-serif;
+  font-size: 0.8rem;
+  color: var(--mid-grey);
+  margin-top: 0.4rem;
+  margin-bottom: 0;
+}
+
+.sidebar-card__type {
+  font-weight: 600;
+}
+
+.sidebar__see-all {
+  display: inline-block;
+  margin-top: 0.5rem;
+  font-family: "Inter", sans-serif;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--cerulean);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.sidebar__see-all:hover {
+  color: var(--deep-blue);
+  text-decoration: underline;
+}
+
+/* ── Level labels ────────────────────────────────────────────────────────────── */
+/*
+   Used inline in body copy to label accreditation levels.
+   In markdown: <span class="level-label">Level 1</span> comprises…
+   Or wrap in a link if the level links to its own anchor/page.
+   All three levels use cerulean per the wireframe; add --2 / --3 variants
+   here if the design calls for differentiation later.
+*/
+
+.level-label {
+  font-family: "Inter", sans-serif;
+  font-weight: 700;
+  color: var(--cerulean);
+}
+
+a.level-label {
+  text-decoration: none;
+}
+
+a.level-label:hover {
+  text-decoration: underline;
+  color: var(--deep-blue);
+}
+
+/* ── Responsive ──────────────────────────────────────────────────────────────── */
+
+/* Tablet: narrow the sidebar */
+@media (max-width: 968px) {
+  .layout-with-sidebar {
+    gap: 3rem;
+  }
+  .sidebar {
+    width: 220px;
+  }
+}
+
+/* Mobile: stack sidebar below main content */
+@media (max-width: 768px) {
+  .layout-with-sidebar {
+    flex-direction: column;
+    gap: 2.5rem;
+  }
+  .sidebar {
+    width: 100%;
+    padding-top: 0;
+    border-top: 1px solid var(--light-grey);
+    padding-top: 1.5rem;
+  }
+}
+
+/* ── Info box ────────────────────────────────────────────────────────────────── */
+/*
+   Contextual callout panel. Used for the sidebar "about" card and can be
+   used inline in page content too. Overrides dotpublic.css where variable
+   names differ (--color-* → current token names).
+*/
+
+.info-box {
+  background: #f1f5f7;
+  border-radius: 4px;
+  padding: 1.5rem;
+  margin-bottom: 4rem;
+}
+
+.info-box h2,
+.info-box h3 {
+  font-family: "Inter", sans-serif;
+  color: var(--cerulean);
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-bottom: 1rem;
+  line-height: 1.3;
+}
+
+.info-box p {
+  font-size: 1rem;
+  color: var(--charcoal);
+  margin-bottom: 1rem;
+  max-width: 100%;
+}
+
+.info-box a {
+  color: var(--charcoal);
+  text-decoration: underline;
+  font-weight: 600;
+}
+
+.info-box a:hover {
+  color: var(--cerulean);
+}
+
+/* ── Right-bleed: info-box in section overview sidebar ───────────────────────── */
+/*
+   The info-box sits flush against the container's right edge. A spread
+   box-shadow, clipped so only its right-hand side shows, extends the colour
+   to the viewport right edge. Unlike the old 100vw ::after, box-shadows don't
+   add to the page's scrollable width, so there's no sideways scroll.
+*/
+
+.sidebar .info-box {
+  box-shadow: 0 0 0 100vw var(--off-white);
+  clip-path: inset(0 -100vw 0 0);
+}
+
+@media (max-width: 768px) {
+  .sidebar .info-box {
+    box-shadow: none;
+    clip-path: none;
+  }
+}
+
+/* ── Subnav panel (detail page sidebar) ──────────────────────────────────────── */
+/*
+   Only the subnav panel has the dove-wing background and right bleed.
+   News cards below sit on the page background, same as section-overview.
+*/
+
+.subnav-panel {
+  background: var(--dove-wing);
+  padding: 1.5rem;
+  position: relative;
+  margin-bottom: 1.75rem;
+  /* Right-bleed to the viewport edge without adding scrollable width
+       (same technique as .sidebar .info-box) */
+  box-shadow: 0 0 0 100vw var(--dove-wing);
+  clip-path: inset(0 -100vw 0 0);
+}
+
+@media (max-width: 768px) {
+  .subnav-panel {
+    box-shadow: none;
+    clip-path: none;
+  }
+}
+
+.subnav-panel__heading {
+  font-family: "Inter", sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--cerulean);
+  margin-bottom: 1rem;
+  display: block;
+  text-decoration: none;
+}
+
+.subnav-panel__heading:hover {
+  text-decoration: underline;
+}
+
+.subnav-panel__list {
+  list-style: none;
+}
+
+.subnav-panel__list li {
+  border-top: 1px solid var(--light-grey);
+}
+
+.subnav-panel__list li:last-child {
+  border-bottom: 1px solid var(--light-grey);
+}
+
+.subnav-panel__list a {
+  display: block;
+  padding: 0.5rem 0;
+  font-family: "Inter", sans-serif;
+  font-size: 0.9rem;
+  color: var(--charcoal);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.subnav-panel__list a:hover {
+  color: var(--cerulean);
+}
+
+.subnav-panel__list a[aria-current="page"] {
+  font-weight: 700;
+  color: var(--cerulean);
+}
+
+/* ── Detail sidebar wrapper ───────────────────────────────────────────────────── */
+/*
+   Structural wrapper only — background and bleed live on .subnav-panel.
+   News cards below have no background, matching section-overview pattern.
+*/
+
+.detail-sidebar .sidebar-news {
+  padding-top: 1.5rem;
+}
+
+.detail-sidebar .sidebar-card:last-of-type {
+  border-bottom: none;
+}
+
+@media (max-width: 768px) {
+  .subnav-panel {
+    border-radius: 4px;
+  }
+  .detail-sidebar {
+    border-radius: 4px;
+  }
+}
+
+/* ── Table styles ────────────────────────────────────────────────────────────── */
+/*
+   Data tables in markdown content, e.g. standards reference tables.
+   Wrap in <div class="table-scroll"> in HTML for horizontal scroll on mobile.
+*/
+
+.page-content table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  margin: 2rem 0;
+  line-height: 1.4;
+}
+
+.page-content th,
+.page-content td {
+  overflow-wrap: normal; /* keep words whole in tables; narrow screens scroll the table instead */
+}
+
+@media (max-width: 640px) {
+  .page-content table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+.page-content table:focus-visible {
+  outline: 2px solid var(--cerulean);
+  outline-offset: 2px;
+}
+
+.page-content thead th {
+  font-family: "Inter", sans-serif;
+  font-weight: 700;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #fff;
+  background: var(--deep-blue);
+  padding: 0.6rem 0.75rem;
+  text-align: left;
+}
+
+.page-content tbody tr {
+  border-bottom: 1px solid var(--light-grey);
+}
+
+.page-content tbody tr:hover {
+  background: var(--dove-wing);
+}
+
+.page-content tbody td {
+  padding: 0.55rem 0.75rem;
+  color: var(--charcoal);
+  vertical-align: top;
+}
+
+.page-content tbody td a {
+  color: var(--cerulean);
+  word-break: break-all;
+}
+
+.table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 2rem 0;
+}
+
+.table-scroll table {
+  margin: 0;
+  min-width: 600px;
+}
+
+/* ── Related items (detail page footer) ──────────────────────────────────────── */
+
+.related-items {
+  margin-top: 3rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--light-grey);
+  font-size: 0.9rem;
+  color: var(--charcoal);
+}
+
+.related-items__label {
+  font-family: "Inter", sans-serif;
+  font-weight: 700;
+  margin-right: 0.25rem;
+}
+
+.related-items__sep {
+  margin: 0 0.4rem;
+  color: var(--mid-grey);
+  user-select: none;
+}
+
+.related-items a {
+  color: var(--cerulean);
+  text-decoration: underline;
+}
+
+.related-items a:hover {
+  color: var(--deep-blue);
+}
+
+/* ── Page provenance line (Provenance / AI & Automation Disclosure standards) ── */
+
+.page-provenance__rule {
+  margin-top: 3rem;
+  margin-bottom: 1rem;
+}
+
+.page-provenance {
+  font-size: 0.85rem;
+  color: var(--mid-grey);
+}
+
+.page-provenance a {
+  color: var(--mid-grey);
+  text-decoration: underline;
+}
+
+.page-provenance a:hover {
+  color: var(--cerulean);
+}
+
+.page-provenance__sep {
+  margin: 0 0.4rem;
+  color: var(--mid-grey);
+  user-select: none;
+}
+
+.page-provenance__tags {
+  margin-top: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.page-provenance__tag {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  border: 1px solid var(--light-grey);
+  background: var(--off-white);
+  color: var(--charcoal);
+}
+
+.page-provenance__tag--ai {
+  border-color: var(--cerulean);
+  color: var(--dot-blue);
+}
+
+.page-provenance__tag--human {
+  border-color: var(--mid-grey);
+}
+
+/* ── News article: hero images ────────────────────────────────────────────────── */
+
+/*
+   Full-bleed hero: outside the container, edge to edge of the viewport.
+   Sits between <header> and <div class="container"> in the layout.
+*/
+.hero-bleed {
+  width: 100%;
+  max-height: 340px;
+  overflow: hidden;
+  background: var(--dove-wing);
+}
+
+.hero-bleed img {
+  width: 100%;
+  height: 340px;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+/*
+   Contained hero: inside the main column, full column width.
+*/
+.hero-contained {
+  margin-bottom: 1.5rem;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--dove-wing);
+}
+
+.hero-contained img {
+  width: 100%;
+  height: auto;
+  max-height: 400px;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+/* ── News tag path ────────────────────────────────────────────────────────────── */
+/*
+   Replaces breadcrumb on news articles. "News / Type / Tag"
+   Each segment links to a filtered listing.
+*/
+
+.news-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  font-family: "Inter", sans-serif;
+  font-size: 0.875rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--light-grey);
+}
+
+.news-tags a {
+  color: var(--mid-grey);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.news-tags a:hover {
+  color: var(--cerulean);
+  text-decoration: underline;
+}
+
+.news-tags__sep {
+  margin: 0 0.4rem;
+  color: var(--light-grey);
+  user-select: none;
+}
+
+/* ── Standfirst ───────────────────────────────────────────────────────────────── */
+/* Bold lead paragraph on standard news articles */
+
+p.standfirst {
+  font-family: "Inter", sans-serif;
+  font-size: 1.7rem;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--charcoal);
+  margin-bottom: 1.75rem;
+}
+
+/* ── Author block (Voices articles) ──────────────────────────────────────────── */
+
+.author-block {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  margin: 1.25rem 0 2rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--light-grey);
+  border-bottom: 1px solid var(--light-grey);
+}
+
+.author-block__photo {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.author-block__details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  justify-content: center;
+}
+
+.author-block__name {
+  font-family: "Inter", sans-serif;
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--charcoal);
+}
+
+.author-block__bio {
+  font-size: 0.9rem;
+  color: var(--mid-grey);
+  line-height: 1.45;
+}
+
+/* ── Boilerplate (press release fields) ──────────────────────────────────────── */
+
+.boilerplate {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--light-grey);
+}
+
+.boilerplate p {
+  font-size: 0.9rem;
+  line-height: 1.6;
+  margin-bottom: 0.75rem;
+  color: var(--charcoal);
+}
+
+.boilerplate a {
+  color: var(--cerulean);
+  text-decoration: underline;
+}
+
+.boilerplate a:hover {
+  color: var(--deep-blue);
+}
+
+.boilerplate__rule {
+  border: none;
+  border-top: 1px solid var(--light-grey);
+  margin: 1.25rem 0 1rem;
+}
+
+/* ── News index ───────────────────────────────────────────────────────────────── */
+
+.news-index__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--light-grey);
+}
+
+.news-index__header h1 {
+  margin-bottom: 0;
+}
+
+/* ── RSS link ─────────────────────────────────────────────────────────────────── */
+
+.rss-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: "Inter", sans-serif;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--amber);
+  text-decoration: none;
+  transition: color 0.2s;
+  white-space: nowrap;
+}
+
+.rss-link:hover {
+  color: #c44f00;
+}
+
+.rss-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+/* ── News type filter ─────────────────────────────────────────────────────────── */
+
+.news-filter {
+  display: flex;
+  gap: 0.6em;
+  margin-bottom: 0;
+  flex-wrap: wrap;
+}
+
+.news-filter__item {
+  font-family: "Inter", sans-serif;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--mid-grey);
+  text-decoration: none;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--light-grey);
+  border-radius: 4px;
+  transition:
+    color 0.2s,
+    background 0.2s;
+}
+
+.news-filter__item:hover {
+  border: 1px solid var(--light-grey);
+  background: var(--yellow);
+}
+
+.news-filter__item--active {
+  color: var(--charcoal);
+  background: var(--yellow);
+  border: 0px;
+}
+
+/* ── News list items ──────────────────────────────────────────────────────────── */
+
+.news-list-item {
+  padding: 1.75rem 0;
+  border-bottom: 1px solid var(--light-grey);
+  max-width: 760px;
+}
+
+.news-list-item:first-of-type {
+  border-top: 0;
+  margin-top: 1.5rem;
+}
+
+.news-list-item__meta {
+  font-family: "Inter", sans-serif;
+  font-size: 0.8rem;
+  color: var(--mid-grey);
+  margin-bottom: 0.4rem;
+}
+
+.news-list-item__type {
+  font-weight: 600;
+}
+
+.news-list-item__title {
+  font-family: "Inter", sans-serif;
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.35;
+  margin-bottom: 0.5rem;
+  color: var(--cerulean);
+  letter-spacing: -0.01em;
+}
+
+.news-list-item__title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.news-list-item__title a:hover {
+  text-decoration: underline;
+  color: var(--deep-blue);
+}
+
+.news-list-item__excerpt {
+  font-size: 0.95rem;
+  color: var(--charcoal);
+  line-height: 1.55;
+  margin-bottom: 0;
+}
+
+.news-empty {
+  color: var(--mid-grey);
+  font-style: italic;
+  padding: 2rem 0;
+}
+
+/* ── News grid layout (editorial, open cards) ─────────────────────────────────
+   Add to main.css after the existing news list item rules (~line 1229).
+   Uses new class names throughout so existing list layout is unaffected.
+────────────────────────────────────────────────────────────────────────────── */
+
+/* ── Page wrapper ── */
+
+.news-grid-page {
+  max-width: 1100px;
+}
+
+/* ── Header: h1 + RSS link ── */
+
+.news-grid-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--light-grey);
+}
+
+.news-grid-header h1 {
+  margin-bottom: 0;
+}
+
+/* ── Pill filter nav ── */
+
+.news-pill-filter {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.75rem;
+}
+
+.news-pill {
+  font-family: "Inter", sans-serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--charcoal);
+  text-decoration: none;
+  padding: 0.45rem 1.1rem;
+  border-radius: 999px;
+  background: var(--light-grey);
+  border: none;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+
+.news-pill-filter a {
+  color: var(--charcoal);
+  text-decoration: none;
+}
+
+.news-pill:hover {
+  background: var(--yellow);
+  color: var(--charcoal);
+}
+
+.news-pill--active {
+  background: var(--yellow);
+  color: #fff;
+}
+
+/* ── Grid container ── */
+
+.news-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0 2.5rem;
+}
+
+/* ── Open card (no box, editorial style) ── */
+
+.news-card-open {
+  padding: 0 0 1.75rem 0;
+  border-bottom: 1px solid var(--light-grey);
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Title: large, bold, dark, above image ── */
+
+h2.news-card-open__title {
+  font-family: "Inter", sans-serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--charcoal);
+  margin-bottom: 0.75rem;
+  margin-top: 0;
+  letter-spacing: -0.02em;
+}
+
+.news-card-open__title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.news-card-open__title a:hover {
+  color: var(--cerulean);
+  text-decoration: underline;
+}
+
+/* ── Article image ── */
+
+.news-card-open__image {
+  margin-bottom: 0.85rem;
+  overflow: hidden;
+  border-radius: 3px;
+}
+
+.news-card-open__image img {
+  width: 100%;
+  height: 200px;
+  object-fit: cover;
+  display: block;
+}
+
+/* ── Excerpt ── */
+
+.news-card-open__excerpt {
+  font-family: "Atkinson Hyperlegible", sans-serif;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--charcoal);
+  margin-bottom: auto;
+  padding-bottom: 0.85rem;
+}
+
+/* ── Meta: type + date, pinned to bottom ── */
+
+.news-card-open__meta {
+  font-family: "Atkinson Hyperlegible", sans-serif;
+  font-size: 1rem;
+  color: var(--mid-grey);
+  margin: 0.75rem 0;
+}
+
+.news-card-open__type {
+  font-weight: 600;
+}
+
+/* ── Responsive ── */
+
+@media (max-width: 900px) {
+  .news-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0 2rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .news-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .news-card-open__image img {
+    height: 220px;
+  }
+}
+
+/* ── News view toggle ─────────────────────────────────────────────────────────── */
+
+/* Filter row: pills left, toggle right */
+.news-filter-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2.5rem;
+}
+
+.news-filter-row .news-pill-filter {
+  margin-bottom: 0;
+}
+
+/* Toggle button group */
+.view-toggle {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.view-toggle__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.view-toggle__btn svg path {
+  fill: var(--mid-grey);
+  transition: fill 0.15s;
+}
+
+.view-toggle__btn[aria-pressed="true"] svg path {
+  fill: var(--cerulean);
+}
+
+.view-toggle__btn:hover svg path {
+  fill: var(--charcoal);
+}
+
+.view-toggle__btn[aria-pressed="true"]:hover svg path {
+  fill: var(--deep-blue);
+}
+
+/* List view container */
+.news-list-view {
+  max-width: 740px;
+}
+
+/* Default: grid shown, list hidden. JS overrides with inline style. */
+#view-list {
+  display: none;
+}
+
+/* ── Sidebar: secondary 'See all updates' link ───────────────────────────────────── */
+/* Sits below the type-specific link; slightly quieter visually */
+
+h2.sidebar-news {
+  color: var(--cerulean);
+  padding-bottom: 1rem;
+  font-weight: 400;
+}
+
+h2.sidebar-news a {
+  color: inherit;
+}
+
+.sidebar__see-all--all {
+  display: block;
+  margin-top: 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--mid-grey);
+}
+
+.sidebar__see-all--all:hover {
+  color: var(--cerulean);
+  text-decoration: underline;
+}
+
+/* ── Media centre hub ──────────────────────────────────────────────────────────
+   Styles for the /media/ landing page (src/media/index.html).
+   Scoped under .media-centre so they sit predictably above the generic
+   .page-content a rules. Headings (h1/h2) inherit .page-content styling. */
+.media-centre .media-section {
+  margin-bottom: 2.5rem;
+}
+.media-centre .media-section:last-child {
+  margin-bottom: 0;
+}
+
+/* Latest releases — dynamic list fed by collections.media */
+.media-centre .media-release-list {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  border-top: 1px solid var(--light-grey);
+}
+.media-centre .media-release-list__item {
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--light-grey);
+}
+.media-centre .media-release-list__item a {
+  font-family: "Inter", sans-serif;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--cerulean);
+  text-decoration: none;
+}
+.media-centre .media-release-list__item a:hover {
+  color: var(--deep-blue);
+  text-decoration: underline;
+}
+.media-centre .media-release-list__meta {
+  display: block;
+  margin-top: 0.25rem;
+  font-family: "Inter", sans-serif;
+  font-size: 0.8rem;
+  color: var(--mid-grey);
+}
+
+/* "All media releases →" / "Subscribe →" call-to-action links */
+.media-centre .media-section__more {
+  display: inline-block;
+  font-family: "Inter", sans-serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--cerulean);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.media-centre .media-section__more:hover {
+  color: var(--deep-blue);
+  text-decoration: underline;
+}
+
+/* Feed + logo link lists */
+.media-centre .media-feed-list,
+.media-centre .media-logo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.media-centre .media-feed-list li {
+  padding: 0.35rem 0;
+}
+.media-centre .media-logo-list {
+  display: flex;
+  gap: 1.5rem;
+}
+
+/* ── People page ─────────────────────────────────────────────────────────────
+   Bio listing on /people/, grouped into Core team / Wider team / Advisors.
+   Each group is rendered by looping collections.people (see src/people.html
+   and src/people/*.md — one data-only markdown file per person). */
+
+.people-group {
+  margin-bottom: 1rem;
+}
+
+.person {
+  display: flex;
+  gap: 1.75rem;
+  padding: 1.75rem 0;
+  border-bottom: 1px solid var(--light-grey);
+}
+
+.people-group .person:last-child {
+  border-bottom: none;
+}
+
+.person__photo {
+  width: 240px;
+  height: 240px;
+  object-fit: cover;
+  border-radius: 4px;
+  background: var(--light-grey);
+  flex-shrink: 0;
+}
+
+.person__body {
+  min-width: 0;
+  padding-top: 0.25rem;
+}
+
+h3.person__name {
+  font-family: "Inter", sans-serif;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--charcoal);
+  margin-top: 0;
+  margin-bottom: 0.75rem !important;
+}
+
+.person__skill {
+  font-weight: 400;
+  color: var(--mid-grey);
+}
+
+.person__bio {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--charcoal);
+}
+
+.person__link {
+  display: inline-block;
+  font-size: 0.9rem;
+  color: var(--cerulean);
+  text-decoration: underline;
+}
+
+.person__link:hover {
+  color: var(--deep-blue);
+}
+
+@media (max-width: 640px) {
+  .person {
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .person__photo {
+    width: 160px;
+    height: 160px;
+  }
+}
