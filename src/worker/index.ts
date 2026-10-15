@@ -5,9 +5,10 @@ import { Hono } from "hono";
 import { admin, preview } from "./admin.ts";
 import { completeLogin, currentUser, signOut, startLogin } from "./auth.ts";
 import type { AppEnv, Env } from "./env.ts";
-import { db } from "./mirror.ts";
+import { db, getPushMode } from "./mirror.ts";
+import { push } from "./publish.ts";
 import {
-  forgetHead,
+  forgetState,
   SECURITY_HEADERS,
   serveFile,
   serveOldPath,
@@ -81,14 +82,28 @@ app.onError((err, c) => {
 
 export default {
   fetch: app.fetch,
-  /** Nightly: bring the mirror up to the Underlay head. */
+  /**
+   * Nightly: pull anything pushed to Underlay from elsewhere and, only when an admin has
+   * set pushing to daily, push what's been published since the last push.
+   */
   async scheduled(_: ScheduledController, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil(
       (async () => {
         const d = db(env);
         const result = await sync(env, d);
-        forgetHead();
-        await d.insert(t.audit).values({ action: "sync (nightly)", detail: result });
+        await d.insert(t.audit).values({ action: "pull (nightly)", detail: result });
+        if ((await getPushMode(d)) === "daily") {
+          const pushed = await push(env, d, {
+            id: null,
+            email: "nightly@dotpublic-www",
+            name: "Nightly push",
+          });
+          if (pushed)
+            await d
+              .insert(t.audit)
+              .values({ action: "push (nightly)", detail: { semver: pushed.semver } });
+        }
+        forgetState();
       })(),
     );
   },

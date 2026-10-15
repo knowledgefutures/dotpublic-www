@@ -1,15 +1,17 @@
-// Publishing: drafts become a new version on Underlay, then the mirror. The push is the
-// publish, so readers only ever see what exists on Underlay (architecture.md).
+// Publishing and pushing, two steps (architecture.md):
+//   publish  drafts → the site, at once, as a release with a note. No network.
+//   push     everything published since the last push → one new Underlay version.
+// Pushing is manual by default; an admin can make the nightly job push instead.
 
 import { Validator } from "@cfworker/json-schema";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { jcs, recordHash } from "../shared/canonical.ts";
 import { schemas as codeSchemas } from "../shared/schema.ts";
 import * as t from "./db/schema.ts";
 import type { Env, User } from "./env.ts";
-import { getHead, inserts, setState, transaction, type Db } from "./mirror.ts";
+import { getHead, inserts, nextId, pending, setState, transaction, type Db } from "./mirror.ts";
 import { sync } from "./sync.ts";
-import { underlay, type CommitResult, type RawRecord } from "./underlay.ts";
+import { underlay, type CommitResult } from "./underlay.ts";
 
 export class PublishError extends Error {
   constructor(
@@ -44,7 +46,7 @@ export function stamp(
   return { ...data, provenance };
 }
 
-/** Draft problems that stop a publish: records that changed on Underlay since the draft began. */
+/** Drafts whose published record changed since the draft began (a pull from Underlay). */
 export async function conflicts(d: Db): Promise<string[]> {
   const rows = await d
     .select({
@@ -58,30 +60,33 @@ export async function conflicts(d: Db): Promise<string[]> {
   return rows.filter((r) => (r.current ?? null) !== r.base).map((r) => `${r.type}/${r.id}`);
 }
 
-export async function publish(env: Env, d: Db, user: User, note: string): Promise<CommitResult> {
+export type PublishResult = { release: number; records: number; deletes: number };
+
+/** Put every draft on the site, now. */
+export async function publish(env: Env, d: Db, user: User, note: string): Promise<PublishResult> {
   note = note.trim();
   if (!note) throw new PublishError("A publish needs a note saying why things changed.");
   if (user.role === "none") throw new PublishError("Only editors can publish.");
-
-  // Publish against the real head: pull anything pushed from elsewhere first.
-  await sync(env, d);
-  const head = await getHead(d);
-  if (!head) throw new PublishError("The mirror is empty; sync first.");
-
   const drafts = await d.select().from(t.drafts);
   if (!drafts.length) throw new PublishError("Nothing to publish.");
   const stale = await conflicts(d);
   if (stale.length)
     throw new PublishError(
-      "These records changed on Underlay since they were edited here. Review them first.",
+      "These records changed since they were edited here. Review them first.",
       stale,
     );
 
   const today = new Date().toISOString().slice(0, 10);
-  const records: RawRecord[] = [];
-  const deletes: { type: string; id: string }[] = [];
   const problems: string[] = [];
   const validators = new Map<string, Validator>();
+  const upserts: {
+    type: string;
+    id: string;
+    data: Record<string, unknown>;
+    hash: string;
+    added: boolean;
+  }[] = [];
+  const deletes: { type: string; id: string }[] = [];
   for (const dr of drafts) {
     if (dr.data === null) {
       deletes.push({ type: dr.type, id: dr.id });
@@ -100,41 +105,31 @@ export async function publish(env: Env, d: Db, user: User, note: string): Promis
       problems.push(
         `${dr.type}/${dr.id}: ${res.errors.map((e) => `${e.instanceLocation} ${e.error}`).join("; ")}`,
       );
-    records.push({ type: dr.type, id: dr.id, data });
+    upserts.push({
+      type: dr.type,
+      id: dr.id,
+      data,
+      hash: await recordHash(dr.type, dr.id, data),
+      added: !dr.baseHash,
+    });
   }
   if (problems.length) throw new PublishError("Some drafts don't fit the content model.", problems);
 
-  // The type set goes with the push only when the code's differs from the head's.
-  const headSchemas = Object.fromEntries(
-    (await d.select().from(t.schemas)).map((s) => [s.type, s.schema]),
-  );
-  const schemasChanged = jcs(headSchemas) !== jcs(codeSchemas);
-
-  const result = await underlay(env).push({
-    base: head.semver,
-    message: note,
-    actor: user.email,
-    schemas: schemasChanged ? (codeSchemas as Record<string, unknown>) : undefined,
-    records,
-    deletes,
-    file: async (hash) => (await env.FILES.get(`files/${hash}`))?.arrayBuffer() ?? null,
-  });
-
-  // Mirror the new version, in one transaction.
-  const now = new Date().toISOString();
-  const hashed = await Promise.all(
-    records.map(async (r) => ({ ...r, hash: await recordHash(r.type, r.id, r.data) })),
-  );
-  const seq =
-    (await d.select({ seq: t.versions.seq }).from(t.versions)).reduce(
-      (m, v) => Math.max(m, v.seq),
-      0,
-    ) + 1;
-  const statements: any[] = [
-    ...hashed.map((r) =>
+  const release = await nextId(env, "releases", "id");
+  await transaction(d, [
+    d
+      .insert(t.releases)
+      .values({
+        id: release,
+        createdAt: new Date().toISOString(),
+        note,
+        userId: user.id,
+        userName: user.name,
+      }),
+    ...upserts.map((r) =>
       d
         .insert(t.records)
-        .values(r)
+        .values({ type: r.type, id: r.id, data: r.data, hash: r.hash })
         .onConflictDoUpdate({
           target: [t.records.type, t.records.id],
           set: { data: r.data, hash: r.hash },
@@ -143,25 +138,20 @@ export async function publish(env: Env, d: Db, user: User, note: string): Promis
     ...deletes.map((x) =>
       d.delete(t.records).where(and(eq(t.records.type, x.type), eq(t.records.id, x.id))),
     ),
-    d
-      .insert(t.versions)
-      .values({ semver: result.semver, hash: result.hash, seq, createdAt: now, message: note }),
     ...inserts(
       d,
       t.changes,
       [
-        ...hashed.map((r) => ({
-          semver: result.semver,
+        ...upserts.map((r) => ({
+          release,
           type: r.type,
           id: r.id,
-          change: drafts.find((x) => x.type === r.type && x.id === r.id)?.baseHash
-            ? ("updated" as const)
-            : ("added" as const),
+          change: r.added ? ("added" as const) : ("updated" as const),
           hash: r.hash,
           data: r.data,
         })),
         ...deletes.map((x) => ({
-          semver: result.semver,
+          release,
           type: x.type,
           id: x.id,
           change: "removed" as const,
@@ -172,15 +162,105 @@ export async function publish(env: Env, d: Db, user: User, note: string): Promis
       6,
     ),
     d.delete(t.drafts),
+    setState(d, "live", { release }),
+    d
+      .insert(t.audit)
+      .values({
+        userId: user.id,
+        action: "publish",
+        detail: { release, note, records: upserts.length, deletes: deletes.length },
+      }),
+  ]);
+  return { release, records: upserts.length, deletes: deletes.length };
+}
+
+/** Send everything published since the last push to Underlay, as one version. Null when there's nothing to send. */
+export async function push(
+  env: Env,
+  d: Db,
+  actor: { id: string | null; email: string; name: string },
+  note?: string,
+): Promise<CommitResult | null> {
+  // Push against the real head: pull anything pushed from elsewhere first.
+  await sync(env, d);
+  const head = await getHead(d);
+  if (!head) throw new PublishError("Underlay hasn't been read yet; check Underlay first.");
+
+  const waiting = await pending(env);
+  const unpushed = await d
+    .select()
+    .from(t.releases)
+    .where(isNull(t.releases.semver))
+    .orderBy(t.releases.id);
+  const headSchemas = Object.fromEntries(
+    (await d.select().from(t.schemas)).map((s) => [s.type, s.schema]),
+  );
+  const schemasChanged = jcs(headSchemas) !== jcs(codeSchemas);
+  if (!waiting.length && !schemasChanged) return null;
+
+  const message =
+    note?.trim() ||
+    (unpushed.length
+      ? unpushed
+          .map(
+            (r) =>
+              `${r.createdAt.slice(0, 10)}${r.userName ? ` (${r.userName})` : ""}: ${r.note ?? ""}`,
+          )
+          .join("\n")
+      : "Content model update");
+
+  const result = await underlay(env).push({
+    base: head.semver,
+    message,
+    actor: actor.email,
+    schemas: schemasChanged ? (codeSchemas as Record<string, unknown>) : undefined,
+    records: waiting.filter((p) => p.data).map((p) => ({ type: p.type, id: p.id, data: p.data! })),
+    deletes: waiting.filter((p) => !p.data).map((p) => ({ type: p.type, id: p.id })),
+    file: async (hash) => (await env.FILES.get(`files/${hash}`))?.arrayBuffer() ?? null,
+  });
+
+  const upserts = await Promise.all(
+    waiting
+      .filter((p) => p.data)
+      .map(async (p) => ({ type: p.type, id: p.id, hash: await recordHash(p.type, p.id, p.data) })),
+  );
+  const seq = await nextId(env, "versions", "seq");
+  const statements: any[] = [
+    ...upserts.map((r) =>
+      d
+        .insert(t.underlay)
+        .values(r)
+        .onConflictDoUpdate({ target: [t.underlay.type, t.underlay.id], set: { hash: r.hash } }),
+    ),
+    ...waiting
+      .filter((p) => !p.data)
+      .map((p) =>
+        d.delete(t.underlay).where(and(eq(t.underlay.type, p.type), eq(t.underlay.id, p.id))),
+      ),
+    d
+      .insert(t.versions)
+      .values({
+        semver: result.semver,
+        hash: result.hash,
+        seq,
+        createdAt: new Date().toISOString(),
+        message,
+      }),
+    d.update(t.releases).set({ semver: result.semver }).where(isNull(t.releases.semver)),
     setState(d, "head", { semver: result.semver, hash: result.hash }),
+    setState(d, "lastPush", {
+      at: new Date().toISOString(),
+      semver: result.semver,
+      by: actor.name,
+    }),
+    setState(d, "conflicts", []),
     d.insert(t.audit).values({
-      userId: user.id,
-      action: "publish",
+      userId: actor.id,
+      action: "push",
       detail: {
         semver: result.semver,
-        note,
-        records: records.length,
-        deletes: deletes.length,
+        records: upserts.length,
+        deletes: waiting.length - upserts.length,
         schemasChanged,
       },
     }),

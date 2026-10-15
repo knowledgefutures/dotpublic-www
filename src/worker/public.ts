@@ -1,7 +1,7 @@
-// The public site: pages rendered from the published mirror, cached at the edge per
-// collection version (architecture.md, "rendered once per version").
+// The public site: pages rendered from what's published, cached at the edge per release
+// (architecture.md, "rendered once per release").
 
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import manifest from "../../dist/client/.vite/manifest.json";
 import { buildHistory, type Change, type Part } from "../site/history.ts";
 import { IMAGE_WIDTHS, Site, type Rec, type Route } from "../site/model.ts";
@@ -9,7 +9,7 @@ import { render, type Rendered } from "../site/render.tsx";
 import type { Ctx } from "../site/views/types.ts";
 import * as t from "./db/schema.ts";
 import type { AppContext, Env } from "./env.ts";
-import { db, getHead, type Db, type Head } from "./mirror.ts";
+import { db, getHead, getLive, type Db, type Head } from "./mirror.ts";
 
 const entry = (manifest as Record<string, { file: string; css?: string[] }>)[
   "site/client/site.ts"
@@ -32,32 +32,58 @@ export const SECURITY_HEADERS: Record<string, string> = {
 
 // ── The published snapshot, per isolate ────────────────────────────────────────
 
-let head: { value: Head | null; at: number } | null = null;
-let snapshot: { hash: string; site: Site } | null = null;
+/** What the site is showing: its latest release, and the Underlay head it relates to. */
+export type Current = { live: number; head: Head | null; key: string };
+let current: { value: Current | null; at: number } | null = null;
+let snapshot: { key: string; site: Site } | null = null;
 
-/** The head, re-read from D1 at most every few seconds per isolate. */
-export async function currentHead(d: Db, fresh = false): Promise<Head | null> {
-  if (!fresh && head && Date.now() - head.at < 5000) return head.value;
-  head = { value: await getHead(d), at: Date.now() };
-  return head.value;
+/** Re-read from D1 at most every few seconds per isolate. */
+export async function currentState(d: Db): Promise<Current | null> {
+  if (current && Date.now() - current.at < 5000) return current.value;
+  const [live, head] = await Promise.all([getLive(d), getHead(d)]);
+  const value =
+    live || head
+      ? {
+          live: live?.release ?? 0,
+          head,
+          key: `${live?.release ?? 0}.${head?.hash.slice(5, 17) ?? "none"}`,
+        }
+      : null;
+  current = { value, at: Date.now() };
+  return value;
 }
-export const forgetHead = () => {
-  head = null;
+export const forgetState = () => {
+  current = null;
 };
 
+/** The published records, each marked with whether its current text is in the Underlay head. */
 export async function publishedRecords(d: Db): Promise<Rec[]> {
-  return (await d.select().from(t.records)).map((r) => ({
+  const rows = await d
+    .select({
+      type: t.records.type,
+      id: t.records.id,
+      data: t.records.data,
+      hash: t.records.hash,
+      pushed: t.underlay.hash,
+    })
+    .from(t.records)
+    .leftJoin(
+      t.underlay,
+      and(eq(t.underlay.type, t.records.type), eq(t.underlay.id, t.records.id)),
+    );
+  return rows.map((r) => ({
     type: r.type,
     id: r.id,
     data: r.data,
     hash: r.hash,
+    pushed: r.pushed === r.hash,
   }));
 }
 
-export async function publishedSite(d: Db, h: Head): Promise<Site> {
-  if (snapshot?.hash === h.hash) return snapshot.site;
+export async function publishedSite(d: Db, s: Current): Promise<Site> {
+  if (snapshot?.key === s.key) return snapshot.site;
   const site = new Site(await publishedRecords(d));
-  snapshot = { hash: h.hash, site };
+  snapshot = { key: s.key, site };
   return site;
 }
 
@@ -84,25 +110,26 @@ export function historyLoader(d: Db, site: Site) {
     }
     const rows = await d
       .select({
-        semver: t.changes.semver,
+        release: t.changes.release,
         type: t.changes.type,
         id: t.changes.id,
         change: t.changes.change,
         hash: t.changes.hash,
         data: t.changes.data,
-        seq: t.versions.seq,
-        createdAt: t.versions.createdAt,
-        message: t.versions.message,
+        createdAt: t.releases.createdAt,
+        note: t.releases.note,
+        by: t.releases.userName,
+        semver: t.releases.semver,
       })
       .from(t.changes)
-      .innerJoin(t.versions, eq(t.versions.semver, t.changes.semver))
+      .innerJoin(t.releases, eq(t.releases.id, t.changes.release))
       .where(
         inArray(
           t.changes.id,
           parts.map((p) => p.id),
         ),
       )
-      .orderBy(asc(t.versions.seq));
+      .orderBy(asc(t.releases.id));
     const of = (type: string, id: string): Change[] =>
       rows.filter((r) => r.type === type && r.id === id);
     return buildHistory(site, parts, of);
@@ -126,23 +153,21 @@ export function respond(r: Rendered, extra: Record<string, string> = {}): Respon
 export async function servePage(c: AppContext): Promise<Response> {
   const url = new URL(c.req.url);
   const d = db(c.env);
-  const h = await currentHead(d);
-  if (!h)
+  const s = await currentState(d);
+  if (!s)
     return new Response("This site is starting up: its content hasn't been loaded yet.", {
       status: 503,
       headers: { "retry-after": "60" },
     });
 
-  // A page changes when the content does (the version) or the code does (the build, whose
-  // asset names change with it), so both are in the ETag and the cache key.
-  const etag = `"${h.hash.slice(5, 17)}-${BUILD}"`;
+  // A page changes when the content does (a release, or a push changing what's in Underlay)
+  // or the code does (the build, whose asset names change with it): all are in the key.
+  const etag = `"${s.key}-${BUILD}"`;
   const browser = { etag, "cache-control": "public, max-age=0, must-revalidate" };
   if (c.req.header("if-none-match") === etag)
     return new Response(null, { status: 304, headers: browser });
 
-  const key = new Request(
-    `${url.origin}${url.pathname}?v=${encodeURIComponent(h.hash)}&b=${BUILD}`,
-  );
+  const key = new Request(`${url.origin}${url.pathname}?v=${s.key}&b=${BUILD}`);
   // The DOM lib (for the admin) hides Workers' caches.default from the types; it is there at runtime.
   const cache = (caches as unknown as { default: Cache }).default;
   const hit = await cache.match(key);
@@ -152,9 +177,9 @@ export async function servePage(c: AppContext): Promise<Response> {
     return res;
   }
 
-  const site = await publishedSite(d, h);
+  const site = await publishedSite(d, s);
   const indexable = c.env.CANONICAL_URL === c.env.APP_URL;
-  const rendered = await render(ctxFor(c.env, site, h), url.pathname, historyLoader(d, site), {
+  const rendered = await render(ctxFor(c.env, site, s.head), url.pathname, historyLoader(d, site), {
     indexable,
   });
   const res = respond(rendered, browser);

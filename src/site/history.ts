@@ -1,14 +1,17 @@
-// A page's history: every version in which its record, or one of its sections, was added,
+// A page's history: every release in which its record, or one of its sections, was added,
 // changed or removed, newest first, with a word diff of what a reader saw before and after.
+// A release is a publish to the site; `semver` is the Underlay version it went out in, null
+// until it's pushed.
 
 import { diffWords } from "diff";
 import type { Site } from "./model.ts";
 
 export type Change = {
-  semver: string;
-  seq: number;
+  release: number;
   createdAt: string;
-  message: string | null;
+  note: string | null;
+  by: string | null;
+  semver: string | null;
   change: "added" | "updated" | "removed";
   hash: string | null;
   data: Record<string, unknown> | null;
@@ -20,10 +23,12 @@ export type HistoryPart = Part & {
   changeNote?: string;
   diff?: { added?: boolean; removed?: boolean; value: string }[];
 };
-export type HistoryVersion = {
-  semver: string;
+export type HistoryEntry = {
+  release: number;
   createdAt: string;
-  message: string | null;
+  note: string | null;
+  by: string | null;
+  semver: string | null;
   parts: HistoryPart[];
 };
 
@@ -68,33 +73,32 @@ export function buildHistory(
   site: Site,
   parts: Part[],
   changesOf: (type: string, id: string) => Change[],
-): HistoryVersion[] {
-  const versions = new Map<string, HistoryVersion & { seq: number }>();
+): HistoryEntry[] {
+  const entries = new Map<number, HistoryEntry>();
   for (const part of parts) {
     const list = changesOf(part.type, part.id);
     list.forEach((c, i) => {
-      const v = versions.get(c.semver) ?? {
-        semver: c.semver,
-        seq: c.seq,
+      const e = entries.get(c.release) ?? {
+        release: c.release,
         createdAt: c.createdAt,
-        message: c.message,
+        note: c.note,
+        by: c.by,
+        semver: c.semver,
         parts: [],
       };
-      versions.set(c.semver, v);
+      entries.set(c.release, e);
       const before = i > 0 ? list[i - 1]!.data : null;
       const note = (c.data?.provenance as { changeNote?: string } | undefined)?.changeNote;
-      v.parts.push({
+      e.parts.push({
         ...part,
         change: c.change,
         hash: c.hash,
-        ...(note && c.change === "updated" ? { changeNote: note } : {}),
+        ...(note && c.change === "updated" && note !== c.note ? { changeNote: note } : {}),
         ...(c.change === "updated" && before
           ? { diff: diffWords(readableText(site, before), readableText(site, c.data)) }
           : {}),
       });
     });
   }
-  return [...versions.values()]
-    .sort((a, b) => b.seq - a.seq)
-    .map((v) => ({ semver: v.semver, createdAt: v.createdAt, message: v.message, parts: v.parts }));
+  return [...entries.values()].sort((a, b) => b.release - a.release);
 }

@@ -2,7 +2,7 @@
 // Path → response, for the public site and the admin preview. Pure apart from `history`,
 // which the caller supplies (it reads D1).
 
-import type { HistoryVersion } from "./history.ts";
+import type { HistoryEntry } from "./history.ts";
 import type { Route } from "./model.ts";
 import { Layout } from "./views/layout.tsx";
 import {
@@ -24,7 +24,7 @@ export type Rendered =
 export async function render(
   ctx: Ctx,
   path: string,
-  history: (route: Extract<Route, { kind: "history" }>) => Promise<HistoryVersion[]>,
+  history: (route: Extract<Route, { kind: "history" }>) => Promise<HistoryEntry[]>,
   opts: { indexable: boolean },
 ): Promise<Rendered> {
   const { site } = ctx;
@@ -123,7 +123,7 @@ export async function render(
           route.locale,
           path,
           `${site.t(route.locale, "history")}: ${route.title}`,
-          <HistoryView ctx={ctx} route={route} versions={await history(route)} />,
+          <HistoryView ctx={ctx} route={route} entries={await history(route)} />,
           { noindex: true },
         ),
       );

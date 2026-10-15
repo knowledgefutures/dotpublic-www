@@ -146,25 +146,31 @@ describe("history", () => {
   it("diffs what readers see, not Markdown or provenance", () => {
     const v = buildHistory(site, [{ type: "Section", id: "s@en", label: "S" }], () => [
       {
+        release: 1,
         semver: "v1.0.0",
-        seq: 1,
         createdAt: "2026-10-14T00:00:00Z",
-        message: "a",
+        note: "a",
+        by: null,
         change: "added",
         hash: "h1",
         data: { body: "Old **text**", provenance: { editedByName: "A" } },
       },
       {
-        semver: "v1.1.0",
-        seq: 2,
+        release: 2,
+        semver: null,
         createdAt: "2026-10-15T00:00:00Z",
-        message: "b",
+        note: "b",
+        by: "B",
         change: "updated",
         hash: "h2",
         data: { body: "New **text**", provenance: { editedByName: "B", changeNote: "why" } },
       },
     ]);
-    expect(v.map((x) => x.semver)).toEqual(["v1.1.0", "v1.0.0"]);
+    // Newest first; the second is published here and not yet pushed.
+    expect(v.map((x) => [x.release, x.semver])).toEqual([
+      [2, null],
+      [1, "v1.0.0"],
+    ]);
     expect(v[0]!.parts[0]!.changeNote).toBe("why");
     expect(
       v[0]!.parts[0]!.diff!.map((d) =>

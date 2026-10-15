@@ -91,8 +91,11 @@ export function Provenance(p: {
   const editor = p.prov.editedBy
     ? (site.get("Person", p.prov.editedBy)?.name ?? p.prov.editedByName)
     : p.prov.editedByName;
-  const record = recordUrl(ctx, p.type, p.id);
-  const version = versionUrl(ctx);
+  // A record published here but not pushed yet isn't in any Underlay version: say so,
+  // rather than link to a version that doesn't contain it.
+  const pushed = ctx.version !== null && site.pushed(p.type, p.id);
+  const record = pushed ? recordUrl(ctx, p.type, p.id) : null;
+  const version = pushed ? versionUrl(ctx) : null;
   const hash = site.hash(p.type, p.id);
   const subject = `Problem with ${p.path} (${ctx.collection} ${ctx.version?.semver ?? "draft"}, ${p.type} ${p.id})`;
   return (
@@ -125,6 +128,10 @@ export function Provenance(p: {
           <a href={version}>
             {ctx.collection} {ctx.version!.semver}
           </a>
+        ) : ctx.version ? (
+          <span>
+            {ctx.collection} (<T ctx={ctx} locale={locale} k="notYetInUnderlay" />)
+          </span>
         ) : (
           <span>{ctx.collection} (draft)</span>
         )}

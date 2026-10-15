@@ -1,5 +1,5 @@
-// The admin API (/api/admin/*). Editors write drafts; only publish and sync touch the
-// published mirror. Every route needs a signed-in editor or admin.
+// The admin API (/api/admin/*). Editors write drafts; publish puts them on the site; push
+// sends what's published to Underlay. Every route needs a signed-in editor or admin.
 
 import { Validator } from "@cfworker/json-schema";
 import { and, desc, eq } from "drizzle-orm";
@@ -10,9 +10,18 @@ import { Site, type Rec } from "../site/model.ts";
 import { render } from "../site/render.tsx";
 import * as t from "./db/schema.ts";
 import type { AppEnv, Env } from "./env.ts";
-import { db, getHead, getState, type Db } from "./mirror.ts";
-import { conflicts, publish, PublishError } from "./publish.ts";
-import { ctxFor, forgetHead, publishedRecords, respond } from "./public.ts";
+import {
+  db,
+  getHead,
+  getPushMode,
+  getState,
+  pending,
+  setState,
+  type Db,
+  type PushMode,
+} from "./mirror.ts";
+import { conflicts, publish, push, PublishError } from "./publish.ts";
+import { ctxFor, forgetState, publishedRecords, respond } from "./public.ts";
 import { sync } from "./sync.ts";
 
 const types = schemas as Record<string, Record<string, any>>;
@@ -69,9 +78,20 @@ admin.get("/overview", async (c) => {
         .from(t.records)
     ).map((r) => [`${r.type}/${r.id}`, r.data]),
   );
+  const waiting = await pending(c.env);
   return c.json({
     head: await getHead(d),
     lastSync: await getState(d, "lastSync"),
+    lastPush: await getState(d, "lastPush"),
+    pushMode: await getPushMode(d),
+    pending: waiting.map((p) => ({
+      type: p.type,
+      id: p.id,
+      change: p.change,
+      label: labelOf(p.type, p.data ?? null, p.id),
+    })),
+    pullConflicts: (await getState<string[]>(d, "conflicts")) ?? [],
+    releases: await d.select().from(t.releases).orderBy(desc(t.releases.id)).limit(12),
     collection: {
       name: c.env.UNDERLAY_COLLECTION,
       url: `${c.env.UNDERLAY_URL}/${c.env.UNDERLAY_COLLECTION}`,
@@ -265,28 +285,62 @@ admin.post("/upload", async (c) => {
   });
 });
 
+const failure = (e: unknown) =>
+  e instanceof PublishError
+    ? ({ body: { error: e.message, details: e.details }, status: 422 } as const)
+    : ({ body: { error: e instanceof Error ? e.message : String(e) }, status: 502 } as const);
+
+/** Put the drafts on the site. Nothing goes to Underlay. */
 admin.post("/publish", async (c) => {
-  // Stopgap (2026-10-15): publish pushes to Underlay; Travis wants pushes manual or daily.
-  // Paused until publishing goes to the site first and pushing is its own step.
-  if (c.env.APP_URL) {
-    return c.json({ error: "Publishing is paused for a few hours while it changes: publishing will update the site, and pushing to Underlay becomes a separate step. Drafts and the preview still work." }, 503);
-  }
   const { note } = (await c.req.json()) as { note: string };
   try {
     const result = await publish(c.env, db(c.env), c.get("user")!, note ?? "");
-    forgetHead();
+    forgetState();
     return c.json(result);
   } catch (e) {
-    if (e instanceof PublishError) return c.json({ error: e.message, details: e.details }, 422);
-    return c.json({ error: e instanceof Error ? e.message : String(e) }, 502);
+    const f = failure(e);
+    return c.json(f.body, f.status);
   }
 });
 
+/** Send everything published since the last push to Underlay, as one version. */
+admin.post("/push", async (c) => {
+  const user = c.get("user")!;
+  const { note } = ((await c.req.json().catch(() => ({}))) ?? {}) as { note?: string };
+  try {
+    const result = await push(
+      c.env,
+      db(c.env),
+      { id: user.id, email: user.email, name: user.name },
+      note,
+    );
+    forgetState();
+    return c.json(result ?? { nothing: true });
+  } catch (e) {
+    const f = failure(e);
+    return c.json(f.body, f.status);
+  }
+});
+
+/** Pushing to Underlay: by hand only (the default), or nightly too. Admins only. */
+admin.put("/settings/push-mode", async (c) => {
+  const user = c.get("user")!;
+  if (user.role !== "admin") return c.json({ error: "Admins only" }, 403);
+  const { mode } = (await c.req.json()) as { mode: PushMode };
+  if (mode !== "manual" && mode !== "daily")
+    return c.json({ error: "mode is manual or daily" }, 422);
+  const d = db(c.env);
+  await setState(d, "pushMode", mode);
+  await d.insert(t.audit).values({ userId: user.id, action: "push-mode", detail: { mode } });
+  return c.json({ mode });
+});
+
+/** Pull anything pushed to Underlay from elsewhere. Pushes nothing. */
 admin.post("/sync", async (c) => {
   const d = db(c.env);
   const result = await sync(c.env, d);
-  forgetHead();
-  await d.insert(t.audit).values({ userId: c.get("user")!.id, action: "sync", detail: result });
+  forgetState();
+  await d.insert(t.audit).values({ userId: c.get("user")!.id, action: "pull", detail: result });
   return c.json(result);
 });
 
@@ -295,6 +349,7 @@ admin.get("/history", async (c) => {
   const users = new Map((await d.select().from(t.users)).map((u) => [u.id, u.name]));
   const audit = await d.select().from(t.audit).orderBy(desc(t.audit.id)).limit(200);
   return c.json({
+    releases: await d.select().from(t.releases).orderBy(desc(t.releases.id)),
     versions: await d.select().from(t.versions).orderBy(desc(t.versions.seq)),
     audit: audit.map((a) => ({ ...a, user: a.userId ? (users.get(a.userId) ?? a.userId) : null })),
   });

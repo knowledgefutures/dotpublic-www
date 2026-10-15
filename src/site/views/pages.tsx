@@ -1,5 +1,5 @@
 /** @jsxImportSource hono/jsx */
-import type { HistoryVersion } from "../history.ts";
+import type { HistoryEntry } from "../history.ts";
 import { withLocale, type Route } from "../model.ts";
 import {
   Breadcrumb,
@@ -360,12 +360,11 @@ export function Listing(p: { ctx: Ctx; route: R<"page"> | R<"category"> }) {
   );
 }
 
-/** Every published version of a page's content (standards.md §Provenance). */
-export function HistoryView(p: { ctx: Ctx; route: R<"history">; versions: HistoryVersion[] }) {
-  const { ctx, route, versions } = p;
+/** Every change to a page's content, and why (standards.md §Provenance). */
+export function HistoryView(p: { ctx: Ctx; route: R<"history">; entries: HistoryEntry[] }) {
+  const { ctx, route, entries } = p;
   const { site } = ctx;
   const { locale } = route;
-  const order = versions.map((v) => v.semver).reverse();
   const L = (k: Parameters<typeof site.t>[1]) => <T ctx={ctx} locale={locale} k={k} />;
   const label = {
     added: L("historyAdded"),
@@ -385,41 +384,41 @@ export function HistoryView(p: { ctx: Ctx; route: R<"history">; versions: Histor
       </h1>
       <p class="muted">{L("historyIntro")}</p>
       <ol class="history" reversed>
-        {versions.map((v) => {
-          const prev = order[order.indexOf(v.semver) - 1];
-          const vurl = versionUrl(ctx, v.semver);
+        {entries.map((e) => {
+          const vurl = e.semver ? versionUrl(ctx, e.semver) : null;
           return (
             <li>
               <h2>
-                {vurl ? (
-                  <a href={vurl}>
-                    {ctx.collection} {v.semver}
-                  </a>
-                ) : (
-                  v.semver
-                )}
+                <time datetime={e.createdAt}>{site.formatDate(e.createdAt, locale)}</time>
               </h2>
               <p class="meta">
-                <time datetime={v.createdAt}>{site.formatDate(v.createdAt, locale)}</time>
-                {v.message && (
+                {e.by && (
                   <>
-                    {" · "}
-                    {L("versionMessage")}: <span lang="en">{v.message}</span>
+                    {L("publishedBy")} {e.by} ·{" "}
                   </>
                 )}
-                {prev && (
+                {e.semver ? (
                   <>
-                    {" · "}
-                    <a
-                      href={`${ctx.underlayWeb}/${ctx.collection}/versions/compare?from=${encodeURIComponent(prev)}&to=${encodeURIComponent(v.semver)}`}
-                    >
-                      {L("compareVersions")}
-                    </a>
+                    {L("inUnderlay")}:{" "}
+                    {vurl ? (
+                      <a href={vurl}>
+                        {ctx.collection} {e.semver}
+                      </a>
+                    ) : (
+                      `${ctx.collection} ${e.semver}`
+                    )}
                   </>
+                ) : (
+                  L("notYetInUnderlay")
                 )}
               </p>
-              {v.parts.map((part) => {
-                const url = recordUrl(ctx, part.type, part.id, v.semver);
+              {e.note && (
+                <p>
+                  {L("changeNote")}: <span lang="en">{e.note}</span>
+                </p>
+              )}
+              {e.parts.map((part) => {
+                const url = e.semver ? recordUrl(ctx, part.type, part.id, e.semver) : null;
                 return (
                   <div class="history__part">
                     <p>

@@ -19,7 +19,14 @@ import type {
 export const DEFAULT_LOCALE = "en";
 export const IMAGE_WIDTHS = [80, 160, 240, 320, 480, 640, 960, 1280];
 
-export type Rec = { type: string; id: string; data: Record<string, unknown>; hash?: string };
+/** A record; `pushed` is whether this text of it is in the Underlay head. */
+export type Rec = {
+  type: string;
+  id: string;
+  data: Record<string, unknown>;
+  hash?: string;
+  pushed?: boolean;
+};
 
 export type Route =
   | {
@@ -113,6 +120,10 @@ export class Site {
   }
   hash(type: string, id: string) {
     return this.byKey.get(`${type}/${id}`)?.hash ?? null;
+  }
+  /** Whether the record as published here is in the Underlay head (it isn't until the next push). */
+  pushed(type: string, id: string) {
+    return this.byKey.get(`${type}/${id}`)?.pushed ?? false;
   }
   all<T extends TypeName>(type: T): { id: string; data: TypeMap[T] }[] {
     const out: { id: string; data: TypeMap[T] }[] = [];

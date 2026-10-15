@@ -1,17 +1,19 @@
-// The published mirror in D1: reading the head, and writing a version into it. Only sync
-// and publish write here.
+// D1 helpers shared by publish, push and sync: state, batches, and what's waiting for
+// Underlay.
 
 import { drizzle } from "drizzle-orm/d1";
-import { and, eq, sql } from "drizzle-orm";
-import { recordHash } from "../shared/canonical.ts";
+import { eq } from "drizzle-orm";
 import * as t from "./db/schema.ts";
 import type { Env } from "./env.ts";
-import type { RawRecord } from "./underlay.ts";
 
 export const db = (env: Env) => drizzle(env.DB, { schema: t });
 export type Db = ReturnType<typeof db>;
 
+/** The Underlay head. */
 export type Head = { semver: string; hash: string };
+/** The latest release on the site. */
+export type Live = { release: number };
+export type PushMode = "manual" | "daily";
 
 export async function getState<T>(d: Db, key: string): Promise<T | null> {
   const row = await d.select().from(t.state).where(eq(t.state.key, key)).get();
@@ -24,6 +26,8 @@ export const setState = (d: Db, key: string, value: unknown) =>
     .onConflictDoUpdate({ target: t.state.key, set: { value } });
 
 export const getHead = (d: Db) => getState<Head>(d, "head");
+export const getLive = (d: Db) => getState<Live>(d, "live");
+export const getPushMode = async (d: Db) => (await getState<PushMode>(d, "pushMode")) ?? "manual";
 
 /** Insert statements in chunks small enough for D1's 100 bound parameters per statement. */
 export function inserts<T extends Record<string, unknown>>(
@@ -43,68 +47,43 @@ export function inserts<T extends Record<string, unknown>>(
 export const transaction = (d: Db, statements: any[]) =>
   statements.length ? d.batch(statements as [any, ...any[]]) : Promise.resolve([]);
 
-/** Replace the mirror's records with a version's, hashing each, in one transaction. */
-export async function replaceRecords(d: Db, records: RawRecord[]) {
-  const rows = await Promise.all(
-    records.map(async (r) => ({
+export const nextId = async (env: Env, table: "releases" | "versions", column: "id" | "seq") =>
+  (
+    await env.DB.prepare(`select coalesce(max(${column}), 0) + 1 as n from ${table}`).first<{
+      n: number;
+    }>()
+  )?.n ?? 1;
+
+export type Pending = {
+  type: string;
+  id: string;
+  change: "added" | "updated" | "removed";
+  data: Record<string, unknown> | null;
+};
+
+/**
+ * What's published on the site but not in the Underlay head: records added or changed
+ * (`data` set), and records removed (`data` null).
+ */
+export async function pending(env: Env): Promise<Pending[]> {
+  const changed = await env.DB.prepare(
+    `select r.type, r.id, r.data, u.hash as pushed from records r left join underlay u on u.type = r.type and u.id = r.id where u.hash is null or u.hash <> r.hash`,
+  ).all<{ type: string; id: string; data: string; pushed: string | null }>();
+  const removed = await env.DB.prepare(
+    `select u.type, u.id from underlay u left join records r on r.type = u.type and r.id = u.id where r.id is null`,
+  ).all<{ type: string; id: string }>();
+  return [
+    ...changed.results.map((r) => ({
       type: r.type,
       id: r.id,
-      data: r.data,
-      hash: await recordHash(r.type, r.id, r.data),
+      change: r.pushed ? ("updated" as const) : ("added" as const),
+      data: JSON.parse(r.data) as Record<string, unknown>,
     })),
-  );
-  await transaction(d, [d.delete(t.records), ...inserts(d, t.records, rows, 4)]);
-}
-
-export const replaceSchemas = (d: Db, schemas: Record<string, Record<string, unknown>>) =>
-  transaction(d, [
-    d.delete(t.schemas),
-    ...inserts(
-      d,
-      t.schemas,
-      Object.entries(schemas).map(([type, schema]) => ({ type, schema })),
-      2,
-    ),
-  ]);
-
-/** Record a version and the changes in it. */
-export async function recordVersion(
-  d: Db,
-  v: { semver: string; hash: string; createdAt: string; message: string | null },
-  changes: {
-    type: string;
-    id: string;
-    change: "added" | "updated" | "removed";
-    data: Record<string, unknown> | null;
-  }[],
-) {
-  const seq =
-    ((
-      await d
-        .select({ n: sql<number>`coalesce(max(${t.versions.seq}), 0)` })
-        .from(t.versions)
-        .get()
-    )?.n ?? 0) + 1;
-  const rows = await Promise.all(
-    changes.map(async (c) => ({
-      semver: v.semver,
-      ...c,
-      hash: c.data ? await recordHash(c.type, c.id, c.data) : null,
+    ...removed.results.map((r) => ({
+      type: r.type,
+      id: r.id,
+      change: "removed" as const,
+      data: null,
     })),
-  );
-  await transaction(d, [
-    d
-      .insert(t.versions)
-      .values({ ...v, seq })
-      .onConflictDoNothing(),
-    d.delete(t.changes).where(eq(t.changes.semver, v.semver)),
-    ...inserts(d, t.changes, rows, 6),
-  ]);
+  ];
 }
-
-export const publishedRecord = (d: Db, type: string, id: string) =>
-  d
-    .select()
-    .from(t.records)
-    .where(and(eq(t.records.type, type), eq(t.records.id, id)))
-    .get();
