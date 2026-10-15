@@ -38,7 +38,9 @@ export function Layout(p: {
           <link rel="alternate" hreflang={a.locale} href={canonical + a.path} />
         ))}
         {en && <link rel="alternate" hreflang="x-default" href={canonical + en.path} />}
-        <link rel="icon" href="/img/logo.svg" type="image/svg+xml" />
+        <link rel="icon" href="/favicon.ico" sizes="32x32" />
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <link
           rel="alternate"
           type="application/rss+xml"
