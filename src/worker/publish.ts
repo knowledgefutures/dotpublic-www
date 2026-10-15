@@ -117,15 +117,13 @@ export async function publish(env: Env, d: Db, user: User, note: string): Promis
 
   const release = await nextId(env, "releases", "id");
   await transaction(d, [
-    d
-      .insert(t.releases)
-      .values({
-        id: release,
-        createdAt: new Date().toISOString(),
-        note,
-        userId: user.id,
-        userName: user.name,
-      }),
+    d.insert(t.releases).values({
+      id: release,
+      createdAt: new Date().toISOString(),
+      note,
+      userId: user.id,
+      userName: user.name,
+    }),
     ...upserts.map((r) =>
       d
         .insert(t.records)
@@ -163,13 +161,11 @@ export async function publish(env: Env, d: Db, user: User, note: string): Promis
     ),
     d.delete(t.drafts),
     setState(d, "live", { release }),
-    d
-      .insert(t.audit)
-      .values({
-        userId: user.id,
-        action: "publish",
-        detail: { release, note, records: upserts.length, deletes: deletes.length },
-      }),
+    d.insert(t.audit).values({
+      userId: user.id,
+      action: "publish",
+      detail: { release, note, records: upserts.length, deletes: deletes.length },
+    }),
   ]);
   return { release, records: upserts.length, deletes: deletes.length };
 }
@@ -237,15 +233,13 @@ export async function push(
       .map((p) =>
         d.delete(t.underlay).where(and(eq(t.underlay.type, p.type), eq(t.underlay.id, p.id))),
       ),
-    d
-      .insert(t.versions)
-      .values({
-        semver: result.semver,
-        hash: result.hash,
-        seq,
-        createdAt: new Date().toISOString(),
-        message,
-      }),
+    d.insert(t.versions).values({
+      semver: result.semver,
+      hash: result.hash,
+      seq,
+      createdAt: new Date().toISOString(),
+      message,
+    }),
     d.update(t.releases).set({ semver: result.semver }).where(isNull(t.releases.semver)),
     setState(d, "head", { semver: result.semver, hash: result.hash }),
     setState(d, "lastPush", {

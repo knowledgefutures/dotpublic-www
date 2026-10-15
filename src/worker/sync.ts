@@ -81,14 +81,12 @@ export async function sync(env: Env, d: Db): Promise<SyncResult> {
             message: v.message ?? null,
           })
           .onConflictDoNothing(),
-        d
-          .insert(t.releases)
-          .values({
-            id: release,
-            createdAt: v.createdAt,
-            note: v.message ?? null,
-            semver: v.semver,
-          }),
+        d.insert(t.releases).values({
+          id: release,
+          createdAt: v.createdAt,
+          note: v.message ?? null,
+          semver: v.semver,
+        }),
         ...inserts(d, t.changes, rows, 6),
       ]);
       release++;

@@ -15,7 +15,7 @@ const entry = (manifest as Record<string, { file: string; css?: string[] }>)[
   "site/client/site.ts"
 ]!;
 export const ASSETS = { js: `/${entry.file}`, css: `/${entry.css![0]}` };
-/** Identifies this build: its fingerprinted asset names change whenever the code that renders does. */
+/** The site assets' build (their fingerprints); the Worker's version id is added per request. */
 const BUILD = `${entry.file}${entry.css![0]}`.replace(/assets\/site-|\.(js|css)|[^A-Za-z0-9]/g, "");
 
 /** Every response from the Worker gets these; static assets get them from public/_headers. */
@@ -162,12 +162,13 @@ export async function servePage(c: AppContext): Promise<Response> {
 
   // A page changes when the content does (a release, or a push changing what's in Underlay)
   // or the code does (the build, whose asset names change with it): all are in the key.
-  const etag = `"${s.key}-${BUILD}"`;
+  const build = `${BUILD}${c.env.CF_VERSION?.id?.slice(0, 8) ?? ""}`;
+  const etag = `"${s.key}-${build}"`;
   const browser = { etag, "cache-control": "public, max-age=0, must-revalidate" };
   if (c.req.header("if-none-match") === etag)
     return new Response(null, { status: 304, headers: browser });
 
-  const key = new Request(`${url.origin}${url.pathname}?v=${s.key}&b=${BUILD}`);
+  const key = new Request(`${url.origin}${url.pathname}?v=${s.key}&b=${build}`);
   // The DOM lib (for the admin) hides Workers' caches.default from the types; it is there at runtime.
   const cache = (caches as unknown as { default: Cache }).default;
   const hit = await cache.match(key);

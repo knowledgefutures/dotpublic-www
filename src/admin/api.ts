@@ -2,13 +2,8 @@
 
 export type Json = Record<string, any>;
 export type Schema = Json;
-export type User = {
-  id: string;
-  email: string;
-  name: string;
-  role: "admin" | "editor" | "none";
-  personId: string | null;
-};
+export type Role = "admin" | "editor" | "none";
+export type User = { id: string; email: string; name: string; role: Role; personId: string | null };
 export type DraftSummary = {
   type: string;
   id: string;
@@ -18,6 +13,20 @@ export type DraftSummary = {
   updatedAt: string;
   problems: string[];
 };
+export type PendingChange = {
+  type: string;
+  id: string;
+  label: string;
+  change: "added" | "updated" | "removed";
+};
+export type Release = {
+  id: number;
+  createdAt: string;
+  note: string | null;
+  userId: string | null;
+  userName: string | null;
+  semver: string | null;
+};
 export type Version = {
   semver: string;
   seq: number;
@@ -25,9 +34,15 @@ export type Version = {
   createdAt: string;
   message: string | null;
 };
+export type PushMode = "manual" | "daily";
 export type Overview = {
   head: { semver: string; hash: string } | null;
   lastSync: string | null;
+  lastPush: { at: string; semver: string; by: string } | null;
+  pushMode: PushMode;
+  pending: PendingChange[];
+  pullConflicts: string[];
+  releases: Release[];
   collection: { name: string; url: string; visibility?: string; ark?: string | null };
   drafts: DraftSummary[];
   conflicts: string[];
@@ -56,6 +71,13 @@ export type Pages = {
   locales: string[];
   languages: { locale: string; label: string }[];
   groups: PageGroup[];
+};
+export type Activity = {
+  id: number;
+  at: string;
+  user: string | null;
+  action: string;
+  detail: Json | null;
 };
 
 export class ApiError extends Error {
@@ -116,21 +138,29 @@ export const api = {
       type: file.type || "application/octet-stream",
       bytes: await file.arrayBuffer(),
     }),
+  /** Drafts → the site. */
   publish: (note: string) =>
-    call<{
-      semver: string;
-      hash: string;
-      changes: { added: number; removed: number; updated: number };
-    }>("POST", "/publish", { note }),
+    call<{ release: number; records: number; deletes: number }>("POST", "/publish", { note }),
+  /** The site → Underlay. */
+  push: (note?: string) =>
+    call<
+      | {
+          semver: string;
+          hash: string;
+          changes: { added: number; removed: number; updated: number };
+        }
+      | { nothing: true }
+    >("POST", "/push", { note }),
+  setPushMode: (mode: PushMode) => call<{ mode: PushMode }>("PUT", "/settings/push-mode", { mode }),
   sync: () =>
-    call<{ from: string | null; to: string; versions: number; files: number }>("POST", "/sync"),
+    call<{ from: string | null; to: string; versions: number; files: number; conflicts: string[] }>(
+      "POST",
+      "/sync",
+    ),
   history: () =>
-    call<{
-      versions: Version[];
-      audit: { id: number; at: string; user: string | null; action: string; detail: Json | null }[];
-    }>("GET", "/history"),
+    call<{ releases: Release[]; versions: Version[]; audit: Activity[] }>("GET", "/history"),
   users: () => call<(User & { lastSeenAt: string | null; createdAt: string })[]>("GET", "/users"),
-  updateUser: (id: string, patch: { role?: User["role"]; personId?: string | null }) =>
+  updateUser: (id: string, patch: { role?: Role; personId?: string | null }) =>
     call<{ ok: true }>("PATCH", `/users/${enc(id)}`, patch),
 };
 

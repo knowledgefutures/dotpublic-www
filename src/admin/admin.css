@@ -2,6 +2,8 @@
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --color-brand: #0044a5;
+  --color-brand-dark: #002855;
 }
 
 @font-face {
@@ -9,4 +11,9 @@
   src: url("/fonts/InterVariable.woff2") format("woff2-variations");
   font-weight: 100 900;
   font-display: swap;
+}
+
+html {
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
 }

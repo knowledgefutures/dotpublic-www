@@ -1,111 +1,122 @@
 import { useQuery } from "@tanstack/react-query";
+import { Plus, Search } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { api } from "../api.ts";
-import { DraftBadge, H1 } from "../ui.tsx";
+import { Badge, ButtonLink, Card, DraftBadge, input, PageHeader, row, td, th } from "../ui.tsx";
 
-const TYPE_LABEL: Record<string, string> = {
-  Page: "Pages",
-  Standard: "Standards",
-  NewsItem: "News",
-};
+const SECTIONS = [
+  ["Page", "Pages"],
+  ["Standard", "Standards"],
+  ["NewsItem", "News"],
+] as const;
 
 /** Every page, standard and news item, each language side by side. */
 export function Pages() {
   const { data } = useQuery({ queryKey: ["pages"], queryFn: api.pages });
   const [q, setQ] = useState("");
   if (!data) return <p className="text-sm text-slate-500">Loading…</p>;
+  const match = (s: string) => s.toLowerCase().includes(q.toLowerCase());
   const groups = data.groups.filter(
-    (g) =>
-      !q ||
-      g.route.includes(q) ||
-      Object.values(g.items).some((i) => i.title.toLowerCase().includes(q.toLowerCase())),
+    (g) => !q || match(g.route) || Object.values(g.items).some((i) => match(i.title)),
   );
   return (
     <>
-      <H1
-        aside={
+      <PageHeader
+        title="Pages"
+        description="Every page in every language. A missing translation can be started from the English page."
+        actions={
           <>
-            <input
-              className="rounded border border-slate-300 px-2 py-1 text-sm"
-              placeholder="Filter"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
-            <Link
-              className="rounded bg-slate-900 px-3 py-1 text-sm text-white"
-              to="/records/Page/new"
-            >
-              New page
-            </Link>
-            <Link
-              className="rounded border border-slate-300 bg-white px-3 py-1 text-sm"
-              to="/records/NewsItem/new"
-            >
+            <ButtonLink to="/records/NewsItem/new" icon={Plus}>
               New story
-            </Link>
+            </ButtonLink>
+            <ButtonLink to="/records/Page/new" variant="primary" icon={Plus}>
+              New page
+            </ButtonLink>
           </>
         }
-      >
-        Pages
-      </H1>
-      {(["Page", "Standard", "NewsItem"] as const).map((type) => (
-        <section key={type} className="mb-6">
-          <h2 className="mb-1 text-sm font-semibold text-slate-600">{TYPE_LABEL[type]}</h2>
-          <table className="w-full table-fixed text-sm">
-            <thead className="text-left text-xs text-slate-500">
-              <tr>
-                <th className="w-64 py-1">Path</th>
-                {data.languages.map((l) => (
-                  <th key={l.locale}>{l.label}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {groups
-                .filter((g) => g.type === type)
-                .map((g) => (
-                  <tr key={g.group} className="border-t border-slate-200 align-top">
-                    <td className="truncate py-1.5 pr-2 font-mono text-xs text-slate-600">
-                      {g.route}
-                    </td>
-                    {data.languages.map((l) => {
-                      const item = g.items[l.locale];
-                      const source = g.items.en ?? Object.values(g.items)[0];
-                      return (
-                        <td key={l.locale} className="py-1.5 pr-3">
-                          {item ? (
-                            <>
-                              <Link
-                                className="text-blue-700 hover:underline"
-                                to={`/records/${type}/${encodeURIComponent(item.id)}`}
-                              >
-                                {item.title}
-                              </Link>{" "}
-                              {item.status === "outdated" && (
-                                <span className="rounded bg-orange-100 px-1.5 py-0.5 text-[11px] text-orange-800">
-                                  outdated
-                                </span>
-                              )}{" "}
-                              <DraftBadge kind={item.draft} />
-                            </>
-                          ) : source ? (
-                            <Link
-                              className="text-xs text-slate-400 hover:text-blue-700"
-                              to={`/records/${type}/new?from=${encodeURIComponent(source.id)}&locale=${l.locale}`}
-                            >
-                              + Translate
-                            </Link>
-                          ) : null}
-                        </td>
-                      );
-                    })}
+      />
+      <div className="relative mb-6 max-w-sm">
+        <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-slate-400" />
+        <input
+          className={`${input} pl-9`}
+          placeholder="Find a page"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+      </div>
+      <div className="space-y-6">
+        {SECTIONS.map(([type, title]) => {
+          const rows = groups.filter((g) => g.type === type);
+          if (!rows.length) return null;
+          return (
+            <Card
+              key={type}
+              title={title}
+              description={`${rows.length} ${rows.length === 1 ? "item" : title.toLowerCase()}`}
+              flush
+            >
+              <table className="w-full table-fixed text-sm">
+                <thead>
+                  <tr>
+                    <th className={`${th} w-60`}>Path</th>
+                    {data.languages.map((l) => (
+                      <th key={l.locale} className={th}>
+                        {l.label}
+                      </th>
+                    ))}
                   </tr>
-                ))}
-            </tbody>
-          </table>
-        </section>
-      ))}
+                </thead>
+                <tbody>
+                  {rows.map((g) => {
+                    const source = g.items.en ?? Object.values(g.items)[0];
+                    return (
+                      <tr key={g.group} className={row}>
+                        <td
+                          className={`${td} truncate font-mono text-xs text-slate-500`}
+                          title={g.route}
+                        >
+                          {g.route}
+                        </td>
+                        {data.languages.map((l) => {
+                          const item = g.items[l.locale];
+                          return (
+                            <td key={l.locale} className={td}>
+                              {item ? (
+                                <div className="space-y-1">
+                                  <Link
+                                    className="line-clamp-2 font-medium text-slate-900 hover:text-brand"
+                                    to={`/records/${type}/${encodeURIComponent(item.id)}`}
+                                  >
+                                    {item.title}
+                                  </Link>
+                                  <div className="flex flex-wrap gap-1">
+                                    {item.status === "outdated" && (
+                                      <Badge tone="orange">Outdated translation</Badge>
+                                    )}
+                                    <DraftBadge kind={item.draft} />
+                                  </div>
+                                </div>
+                              ) : source ? (
+                                <Link
+                                  className="inline-flex items-center gap-1 text-xs font-medium text-slate-400 hover:text-brand"
+                                  to={`/records/${type}/new?from=${encodeURIComponent(source.id)}&locale=${l.locale}`}
+                                >
+                                  <Plus className="size-3.5" /> Translate
+                                </Link>
+                              ) : null}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </Card>
+          );
+        })}
+      </div>
     </>
   );
 }

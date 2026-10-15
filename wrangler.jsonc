@@ -34,7 +34,12 @@
   // Resizes images on first request; the results are kept in R2.
   "images": { "binding": "IMAGES" },
 
-  // Nightly: bring the mirror up to the Underlay head (anything pushed from elsewhere).
+  // This deployment's version id: part of every page's cache key, so a deploy that changes
+  // only the templates still renders pages afresh.
+  "version_metadata": { "binding": "CF_VERSION" },
+
+  // Nightly: pull anything pushed to Underlay from elsewhere, and push only if an admin has
+  // set pushing to nightly (it's manual by default).
   "triggers": { "crons": ["30 3 * * *"] },
 
   "vars": {

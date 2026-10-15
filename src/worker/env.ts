@@ -5,6 +5,7 @@ export type Env = {
   DB: D1Database;
   FILES: R2Bucket;
   IMAGES: ImagesBinding;
+  CF_VERSION: WorkerVersionMetadata;
 
   APP_URL: string;
   CANONICAL_URL: string;

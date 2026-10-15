@@ -9,13 +9,12 @@ import { useQuery } from "@tanstack/react-query";
 import { marked } from "marked";
 import { useState } from "react";
 import { api, type Json, type Schema } from "./api.ts";
+import { input } from "./ui.tsx";
 
 export type Languages = { locale: string; label: string }[];
 
 const humanize = (key: string) =>
   key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
-const input =
-  "w-full rounded border border-slate-300 bg-white px-2 py-1 text-sm focus:border-blue-600 focus:outline-none";
 
 export function Field(p: {
   schema: Schema;
@@ -27,12 +26,12 @@ export function Field(p: {
   hide?: string[];
 }) {
   const { schema: s } = p;
-  const hint = s.description && <p className="mt-0.5 text-xs text-slate-500">{s.description}</p>;
+  const hint = s.description && <p className="mt-1 text-xs text-slate-500">{s.description}</p>;
   const wrap = (control: React.ReactNode, block = false) => (
     <label className={`block ${block ? "" : "max-w-2xl"}`}>
-      <span className="mb-0.5 block text-xs font-semibold text-slate-700">
+      <span className="mb-1.5 block text-sm font-medium text-slate-900">
         {p.label}
-        {p.required && <span className="text-red-600"> *</span>}
+        {p.required && <span className="text-red-500"> *</span>}
       </span>
       {control}
       {hint}
@@ -154,7 +153,7 @@ export function ObjectField(p: {
   };
   const fields = Object.entries(p.schema.properties ?? {}).filter(([k]) => !p.hide?.includes(k));
   const body = (
-    <div className="space-y-3">
+    <div className="space-y-5">
       {fields.map(([k, s]) => (
         <Field
           key={k}
@@ -170,8 +169,8 @@ export function ObjectField(p: {
   );
   if (p.flat) return body;
   return (
-    <fieldset className="rounded border border-slate-200 p-3">
-      <legend className="px-1 text-xs font-semibold text-slate-700">{p.label}</legend>
+    <fieldset className="rounded-lg border border-slate-200 bg-slate-50/50 p-4">
+      <legend className="px-1.5 text-sm font-medium text-slate-900">{p.label}</legend>
       {body}
     </fieldset>
   );
@@ -186,12 +185,12 @@ function Localized(p: {
 }) {
   const value: Json = p.value ?? {};
   return (
-    <fieldset className="max-w-2xl rounded border border-slate-200 p-3">
-      <legend className="px-1 text-xs font-semibold text-slate-700">{p.label}</legend>
+    <fieldset className="max-w-2xl rounded-lg border border-slate-200 bg-slate-50/50 p-4">
+      <legend className="px-1.5 text-sm font-medium text-slate-900">{p.label}</legend>
       <div className="space-y-1.5">
         {p.languages.map((l) => (
           <label key={l.locale} className="flex items-center gap-2">
-            <span className="w-16 text-xs text-slate-500">{l.label}</span>
+            <span className="w-20 shrink-0 text-sm text-slate-500">{l.label}</span>
             <input
               className={input}
               lang={l.locale}
@@ -215,8 +214,8 @@ function MapField(p: { value: any; onChange: (v: any) => void; label: string }) 
   const update = (next: Record<string, string>) =>
     p.onChange(Object.keys(next).length ? next : undefined);
   return (
-    <fieldset className="rounded border border-slate-200 p-3">
-      <legend className="px-1 text-xs font-semibold text-slate-700">{p.label}</legend>
+    <fieldset className="rounded-lg border border-slate-200 bg-slate-50/50 p-4">
+      <legend className="px-1.5 text-sm font-medium text-slate-900">{p.label}</legend>
       <table className="w-full text-sm">
         <tbody>
           {entries.map(([k, v]) => (
@@ -252,7 +251,7 @@ function MapField(p: { value: any; onChange: (v: any) => void; label: string }) 
         />
         <button
           type="button"
-          className="text-sm text-blue-700"
+          className="text-sm font-medium text-brand hover:underline"
           disabled={!key}
           onClick={() => (update({ ...Object.fromEntries(entries), [key]: "" }), setKey(""))}
         >
@@ -281,8 +280,8 @@ function ArrayField(p: {
   };
   const blank = item.type === "object" ? {} : item.type === "string" ? "" : undefined;
   return (
-    <fieldset className="rounded border border-slate-200 p-3">
-      <legend className="px-1 text-xs font-semibold text-slate-700">
+    <fieldset className="rounded-lg border border-slate-200 bg-slate-50/50 p-4">
+      <legend className="px-1.5 text-sm font-medium text-slate-900">
         {p.label} <span className="font-normal text-slate-400">({items.length})</span>
       </legend>
       <ol className="space-y-2">
@@ -332,7 +331,7 @@ function ArrayField(p: {
       </ol>
       <button
         type="button"
-        className="mt-2 text-sm text-blue-700"
+        className="mt-3 text-sm font-medium text-brand hover:underline"
         onClick={() => set([...items, blank])}
       >
         + Add
@@ -374,8 +373,8 @@ function RefSelect(p: {
 function Markdown(p: { value: string; onChange: (v: string) => void }) {
   const [preview, setPreview] = useState(false);
   return (
-    <div className="rounded border border-slate-300 bg-white">
-      <div className="flex gap-3 border-b border-slate-200 px-2 py-1 text-xs">
+    <div className="overflow-hidden rounded-md bg-white shadow-sm ring-1 ring-inset ring-slate-300 focus-within:ring-2 focus-within:ring-brand">
+      <div className="flex gap-3 border-b border-slate-200 bg-slate-50 px-3 py-1.5 text-xs">
         <button
           type="button"
           className={preview ? "text-slate-500" : "font-semibold"}
@@ -399,7 +398,7 @@ function Markdown(p: { value: string; onChange: (v: string) => void }) {
         />
       ) : (
         <textarea
-          className="block w-full resize-y px-2 py-1.5 font-mono text-[13px] leading-5 focus:outline-none"
+          className="block w-full resize-y border-0 px-3 py-2 font-mono text-[13px] leading-5 focus:ring-0 focus:outline-none"
           rows={Math.min(24, Math.max(4, p.value.split("\n").length + 1))}
           value={p.value}
           onChange={(e) => p.onChange(e.target.value)}
@@ -418,11 +417,11 @@ function FileField(p: { value: { $file: string } | undefined; onChange: (v: any)
         <img
           src={`/media/${hash}/160.webp`}
           alt=""
-          className="h-16 w-16 rounded border border-slate-200 object-cover"
+          className="size-20 rounded-lg border border-slate-200 object-cover"
         />
       )}
       <code className="text-xs text-slate-500">{hash ? `${hash.slice(0, 12)}…` : "No file"}</code>
-      <label className="cursor-pointer text-sm text-blue-700">
+      <label className="cursor-pointer text-sm font-medium text-brand hover:underline">
         {busy ? "Uploading…" : hash ? "Replace" : "Upload"}
         <input
           type="file"

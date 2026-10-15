@@ -88,12 +88,30 @@ export function Provenance(p: {
 }) {
   const { ctx, locale } = p;
   const { site } = ctx;
-  const editor = p.prov.editedBy
-    ? (site.get("Person", p.prov.editedBy)?.name ?? p.prov.editedByName)
-    : p.prov.editedByName;
+  // A page is its record and its sections: the line names whoever changed any of them
+  // last, and the page counts as pushed only when all of them are.
+  const parts = [{ type: p.type, id: p.id, prov: p.prov }];
+  if (p.type === "Page") {
+    const page = site.get("Page", p.id);
+    if (page)
+      for (const { id, section } of site.sections(page))
+        parts.push({ type: "Section", id, prov: section.provenance });
+  }
+  const latest = parts.reduce((a, b) =>
+    (b.prov.updated ?? "") > (a.prov.updated ?? "") ? b : a,
+  ).prov;
+  const prov = {
+    ...p.prov,
+    editedBy: latest.editedBy,
+    editedByName: latest.editedByName,
+    updated: latest.updated,
+  };
+  const editor = prov.editedBy
+    ? (site.get("Person", prov.editedBy)?.name ?? prov.editedByName)
+    : prov.editedByName;
   // A record published here but not pushed yet isn't in any Underlay version: say so,
   // rather than link to a version that doesn't contain it.
-  const pushed = ctx.version !== null && site.pushed(p.type, p.id);
+  const pushed = ctx.version !== null && parts.every((x) => site.pushed(x.type, x.id));
   const record = pushed ? recordUrl(ctx, p.type, p.id) : null;
   const version = pushed ? versionUrl(ctx) : null;
   const hash = site.hash(p.type, p.id);
@@ -109,10 +127,10 @@ export function Provenance(p: {
             </span>
           </>
         )}
-        {p.prov.updated && (
+        {prov.updated && (
           <>
             <T ctx={ctx} locale={locale} k="lastUpdated" />{" "}
-            <time datetime={p.prov.updated}>{site.formatDate(p.prov.updated, locale)}</time>
+            <time datetime={prov.updated}>{site.formatDate(prov.updated, locale)}</time>
             <span class="sep" aria-hidden="true">
               ·
             </span>
