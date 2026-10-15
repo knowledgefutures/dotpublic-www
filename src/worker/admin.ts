@@ -266,6 +266,11 @@ admin.post("/upload", async (c) => {
 });
 
 admin.post("/publish", async (c) => {
+  // Stopgap (2026-10-15): publish pushes to Underlay; Travis wants pushes manual or daily.
+  // Paused until publishing goes to the site first and pushing is its own step.
+  if (c.env.APP_URL) {
+    return c.json({ error: "Publishing is paused for a few hours while it changes: publishing will update the site, and pushing to Underlay becomes a separate step. Drafts and the preview still work." }, 503);
+  }
   const { note } = (await c.req.json()) as { note: string };
   try {
     const result = await publish(c.env, db(c.env), c.get("user")!, note ?? "");
