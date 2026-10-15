@@ -53,7 +53,10 @@ export type RecordRow = {
   label: string;
   locale: string | null;
   draft: "new" | "change" | "delete" | null;
+  /** The record as it would be published: its draft if it has one. */
+  data: Json;
 };
+export type DraftWrite = { type: string; id: string; data: Json | null };
 export type RecordDetail = {
   type: string;
   id: string;
@@ -124,6 +127,9 @@ export const api = {
     call<RecordDetail>("GET", `/records/${enc(type)}/${enc(id)}`),
   saveDraft: (type: string, id: string, data: Json | null) =>
     call<{ ok: true; problems: string[] }>("PUT", `/drafts/${enc(type)}/${enc(id)}`, { data }),
+  /** Several drafts, all or none; problems are keyed `type/id`. */
+  saveDrafts: (drafts: DraftWrite[]) =>
+    call<{ ok: true; problems: Record<string, string[]> }>("PUT", "/drafts", { drafts }),
   discardDraft: (type: string, id: string) =>
     call<{ ok: true }>("DELETE", `/drafts/${enc(type)}/${enc(id)}`),
   pages: () => call<Pages>("GET", "/pages"),

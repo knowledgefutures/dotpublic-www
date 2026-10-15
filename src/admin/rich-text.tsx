@@ -21,7 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { Marked } from "marked";
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { htmlToMarkdown } from "../shared/markdown.ts";
 
 const escapeHtml = (s: string) =>
@@ -73,7 +73,26 @@ export function extensions(opts: { placeholder?: string; single?: boolean } = {}
         };
       },
     }).configure({ openOnClick: false, autolink: true, defaultProtocol: "https" }),
-    Image.configure({ inline: true }),
+    Image.extend({
+      // The admin loads nothing from other sites (its CSP says so): an image from elsewhere
+      // shows as its description. It's still saved as it was.
+      addNodeView:
+        () =>
+        ({ node }) => {
+          const src = String(node.attrs.src ?? "");
+          if (src.startsWith("/") && !src.startsWith("//")) {
+            const img = document.createElement("img");
+            img.src = src;
+            img.alt = String(node.attrs.alt ?? "");
+            return { dom: img };
+          }
+          const dom = document.createElement("span");
+          dom.className = "rich-image";
+          dom.textContent = `Image: ${node.attrs.alt || src}`;
+          dom.title = src;
+          return { dom };
+        },
+    }).configure({ inline: true }),
     ...(opts.placeholder ? [Placeholder.configure({ placeholder: opts.placeholder })] : []),
     ...(opts.single
       ? [
@@ -124,20 +143,55 @@ export function RichText(p: {
     emitted.current = p.value ?? "";
     editor.commands.setContent(markdownToHtml(p.value ?? ""), { emitUpdate: false });
   }, [editor, p.value]);
+  // Inside a document, the formatting bar in the header works on the last text focused.
+  const bar = useContext(FormatBarContext);
+  useEffect(() => {
+    if (!editor || !bar) return;
+    const onFocus = () => bar.focus(editor);
+    editor.on("focus", onFocus);
+    return () => {
+      editor.off("focus", onFocus);
+      bar.gone(editor);
+    };
+  }, [editor, bar]);
 
   return (
-    <div className="group/rich relative">
-      {editor && <Toolbar editor={editor} single={p.single} />}
+    <div className="relative">
+      {editor && !bar && <Toolbar editor={editor} />}
       <EditorContent editor={editor} />
     </div>
   );
 }
 
+export const FormatBarContext = createContext<{
+  focus: (e: Editor) => void;
+  gone: (e: Editor) => void;
+} | null>(null);
+
+/** One formatting bar for a whole document: it acts on the text last focused. */
+export function FormatBar(p: { editor: Editor | null }) {
+  if (!p.editor || p.editor.isDestroyed)
+    return (
+      <div
+        className="flex items-center gap-0.5 rounded-lg border border-slate-200 bg-white p-1 opacity-50"
+        title="Click into some text to format it"
+      >
+        {[Bold, Italic, Link2, Heading2, List, ListOrdered, Quote].map((Icon, i) => (
+          <span key={i} className={tool}>
+            <Icon className="size-4" />
+          </span>
+        ))}
+      </div>
+    );
+  return <Toolbar editor={p.editor} bar />;
+}
+
 const tool =
   "inline-flex size-7 items-center justify-center rounded text-slate-600 hover:bg-slate-100 hover:text-slate-900 aria-pressed:bg-slate-900 aria-pressed:text-white";
 
-/** Formatting buttons, shown while the field has focus. */
-function Toolbar(p: { editor: Editor; single?: boolean }) {
+/** Formatting buttons: in the document's bar, or above a form's field while it has focus. */
+function Toolbar(p: { editor: Editor; bar?: boolean }) {
+  const single = !p.editor.schema.nodes.bulletList;
   const s = useEditorState({
     editor: p.editor,
     selector: ({ editor }) => ({
@@ -155,7 +209,7 @@ function Toolbar(p: { editor: Editor; single?: boolean }) {
   });
   const [linking, setLinking] = useState<string | null>(null);
   const [hovered, setHovered] = useState(false);
-  if (!s.focused && linking === null && !hovered) return null;
+  if (!p.bar && !s.focused && linking === null && !hovered) return null;
   const chain = () => p.editor.chain().focus();
   const apply = () => {
     const href = (linking ?? "").trim();
@@ -165,7 +219,11 @@ function Toolbar(p: { editor: Editor; single?: boolean }) {
   };
   return (
     <div
-      className="absolute -top-10 left-0 z-20 flex items-center gap-0.5 rounded-lg border border-slate-200 bg-white p-1 font-sans shadow-md"
+      className={
+        p.bar
+          ? "flex items-center gap-0.5 rounded-lg border border-slate-200 bg-white p-1 font-sans"
+          : "mb-1 flex w-fit items-center gap-0.5 rounded-lg border border-slate-200 bg-white p-1 font-sans shadow-sm"
+      }
       onMouseDown={(e) => e.target instanceof HTMLInputElement || e.preventDefault()}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -237,7 +295,7 @@ function Toolbar(p: { editor: Editor; single?: boolean }) {
               <Unlink className="size-4" />
             </button>
           )}
-          {!p.single && (
+          {!single && (
             <>
               <span className="mx-1 h-5 w-px bg-slate-200" />
               <button

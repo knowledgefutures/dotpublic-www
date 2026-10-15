@@ -1,20 +1,24 @@
-// Forms built from the collection's JSON Schemas (src/shared/schema.ts). The schema
-// decides the widget, so a field or type added to the content model is editable here
-// without new code:
-//   x-ref → a picker of that type's records     x-markdown → Markdown with a preview
-//   x-system → shown, not edited                patternProperties by locale → one input per language
-//   a { $file } object → an upload             arrays → add, remove, reorder
+// Forms built from the collection's JSON Schemas (src/shared/schema.ts), for records without
+// an editor of their own (the site settings). The schema decides the widget, so a field or
+// type added to the content model is editable here without new code:
+//   x-ref → a picker of that type's records     x-markdown → formatted text
+//   x-system → shown, not edited                patternProperties by locale → the language being edited
+//   a { $file } object → an upload             a list of links → one line per link
+//   other lists → reorderable items
 
-import { useQuery } from "@tanstack/react-query";
-import { marked } from "marked";
 import { useState } from "react";
 import { api, type Json, type Schema } from "./api.ts";
+import { LinkList, LocalizedInput, RecordPicker, RemoveButton, Sortable } from "./controls.tsx";
+import { RichText } from "./rich-text.tsx";
 import { input } from "./ui.tsx";
-
-export type Languages = { locale: string; label: string }[];
 
 const humanize = (key: string) =>
   key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
+const isLink = (s: Schema | undefined) =>
+  s?.type === "object" &&
+  Object.keys(s.properties ?? {})
+    .sort()
+    .join() === "href,label";
 
 export function Field(p: {
   schema: Schema;
@@ -22,20 +26,24 @@ export function Field(p: {
   onChange: (v: any) => void;
   label: string;
   required?: boolean;
-  languages: Languages;
-  hide?: string[];
+  /** No help text: an item in a list, where the first one would repeat down the list. */
+  compact?: boolean;
 }) {
   const { schema: s } = p;
-  const hint = s.description && <p className="mt-1 text-xs text-slate-500">{s.description}</p>;
+  const hint = s.description && !p.compact && (
+    <p className="mt-1 text-xs text-slate-500">{s.description}</p>
+  );
   const wrap = (control: React.ReactNode, block = false) => (
-    <label className={`block ${block ? "" : "max-w-2xl"}`}>
-      <span className="mb-1.5 block text-sm font-medium text-slate-900">
-        {p.label}
-        {p.required && <span className="text-red-500"> *</span>}
-      </span>
+    <div className={`block ${block ? "" : "max-w-2xl"}`}>
+      {p.label && (
+        <span className="mb-1.5 block text-sm font-medium text-slate-900">
+          {p.label}
+          {p.required && <span className="text-red-500"> *</span>}
+        </span>
+      )}
       {control}
       {hint}
-    </label>
+    </div>
   );
 
   if (s["x-system"]) return wrap(<ReadOnly value={p.value} />);
@@ -43,6 +51,7 @@ export function Field(p: {
     return wrap(
       <select
         className={input}
+        aria-label={p.label}
         value={p.value ?? ""}
         onChange={(e) =>
           p.onChange(
@@ -65,12 +74,17 @@ export function Field(p: {
   }
   if (s["x-ref"])
     return wrap(
-      <RefSelect type={s["x-ref"]} value={p.value} onChange={p.onChange} required={p.required} />,
+      <RecordPicker
+        type={s["x-ref"]}
+        value={p.value}
+        onChange={p.onChange}
+        clearable={!p.required}
+      />,
     );
   if (s.type === "string") {
     if (s["x-markdown"])
       return wrap(
-        <Markdown value={p.value ?? ""} onChange={(v) => p.onChange(v || undefined)} />,
+        <RichText look="field" value={p.value} onChange={p.onChange} label={p.label} />,
         true,
       );
     const type = s.format === "date" ? "date" : s.format === "uri" ? "url" : "text";
@@ -80,6 +94,7 @@ export function Field(p: {
         <textarea
           className={input}
           rows={3}
+          aria-label={p.label}
           value={p.value ?? ""}
           onChange={(e) => p.onChange(e.target.value || undefined)}
         />
@@ -87,6 +102,7 @@ export function Field(p: {
         <input
           className={input}
           type={type}
+          aria-label={p.label}
           value={p.value ?? ""}
           onChange={(e) => p.onChange(e.target.value || undefined)}
         />
@@ -98,6 +114,7 @@ export function Field(p: {
       <input
         className={`${input} w-32`}
         type="number"
+        aria-label={p.label}
         value={p.value ?? ""}
         onChange={(e) => p.onChange(e.target.value === "" ? undefined : Number(e.target.value))}
       />,
@@ -115,10 +132,21 @@ export function Field(p: {
       </label>
     );
   }
-  if (s.type === "array") return <ArrayField {...p} />;
+  if (s.type === "array") {
+    if (isLink(s.items))
+      return wrap(
+        <LinkList
+          value={p.value}
+          onChange={(v) => p.onChange(v ?? (p.required ? [] : undefined))}
+        />,
+        true,
+      );
+    return wrap(<ArrayField {...p} />, true);
+  }
   if (s.type === "object") {
     if (s.properties?.$file) return wrap(<FileField value={p.value} onChange={p.onChange} />);
-    if (s.patternProperties) return <Localized {...p} />;
+    if (s.patternProperties)
+      return wrap(<LocalizedInput value={p.value} onChange={p.onChange} label={p.label} />);
     if (!s.properties && typeof s.additionalProperties === "object") return <MapField {...p} />;
     return <ObjectField {...p} />;
   }
@@ -131,9 +159,10 @@ export function ObjectField(p: {
   value: any;
   onChange: (v: any) => void;
   label: string;
-  languages: Languages;
   hide?: string[];
   flat?: boolean;
+  /** Short fields side by side, as in a list item. */
+  inline?: boolean;
 }) {
   const value: Json = p.value ?? {};
   const required = new Set<string>(p.schema.required ?? []);
@@ -153,7 +182,13 @@ export function ObjectField(p: {
   };
   const fields = Object.entries(p.schema.properties ?? {}).filter(([k]) => !p.hide?.includes(k));
   const body = (
-    <div className="space-y-5">
+    <div
+      className={
+        p.inline
+          ? `grid gap-3 ${fields.length >= 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`
+          : "space-y-5"
+      }
+    >
       {fields.map(([k, s]) => (
         <Field
           key={k}
@@ -162,48 +197,16 @@ export function ObjectField(p: {
           onChange={(v) => set(k, v)}
           label={humanize(k)}
           required={required.has(k)}
-          languages={p.languages}
+          compact={p.inline}
         />
       ))}
     </div>
   );
   if (p.flat) return body;
   return (
-    <fieldset className="rounded-lg border border-slate-200 bg-slate-50/50 p-4">
-      <legend className="px-1.5 text-sm font-medium text-slate-900">{p.label}</legend>
+    <fieldset className="rounded-lg border border-slate-200 p-4">
+      {p.label && <legend className="px-1.5 text-sm font-medium text-slate-900">{p.label}</legend>}
       {body}
-    </fieldset>
-  );
-}
-
-function Localized(p: {
-  schema: Schema;
-  value: any;
-  onChange: (v: any) => void;
-  label: string;
-  languages: Languages;
-}) {
-  const value: Json = p.value ?? {};
-  return (
-    <fieldset className="max-w-2xl rounded-lg border border-slate-200 bg-slate-50/50 p-4">
-      <legend className="px-1.5 text-sm font-medium text-slate-900">{p.label}</legend>
-      <div className="space-y-1.5">
-        {p.languages.map((l) => (
-          <label key={l.locale} className="flex items-center gap-2">
-            <span className="w-20 shrink-0 text-sm text-slate-500">{l.label}</span>
-            <input
-              className={input}
-              lang={l.locale}
-              value={value[l.locale] ?? ""}
-              onChange={(e) => {
-                const next = { ...value, [l.locale]: e.target.value };
-                if (!e.target.value) delete next[l.locale];
-                p.onChange(Object.keys(next).length ? next : undefined);
-              }}
-            />
-          </label>
-        ))}
-      </div>
     </fieldset>
   );
 }
@@ -214,29 +217,27 @@ function MapField(p: { value: any; onChange: (v: any) => void; label: string }) 
   const update = (next: Record<string, string>) =>
     p.onChange(Object.keys(next).length ? next : undefined);
   return (
-    <fieldset className="rounded-lg border border-slate-200 bg-slate-50/50 p-4">
+    <fieldset className="rounded-lg border border-slate-200 p-4">
       <legend className="px-1.5 text-sm font-medium text-slate-900">{p.label}</legend>
       <table className="w-full text-sm">
         <tbody>
           {entries.map(([k, v]) => (
             <tr key={k}>
-              <td className="w-56 py-0.5 pr-2 align-top font-mono text-xs text-slate-600">{k}</td>
+              <td className="w-56 py-0.5 pr-2 align-middle font-mono text-xs text-slate-600">
+                {k}
+              </td>
               <td className="py-0.5">
                 <input
                   className={input}
+                  aria-label={k}
                   value={v}
                   onChange={(e) => update({ ...Object.fromEntries(entries), [k]: e.target.value })}
                 />
               </td>
               <td className="w-8 text-right">
-                <button
-                  type="button"
-                  className="text-slate-400 hover:text-red-600"
-                  title="Remove"
+                <RemoveButton
                   onClick={() => update(Object.fromEntries(entries.filter(([x]) => x !== k)))}
-                >
-                  ×
-                </button>
+                />
               </td>
             </tr>
           ))}
@@ -268,142 +269,56 @@ function ArrayField(p: {
   onChange: (v: any) => void;
   label: string;
   required?: boolean;
-  languages: Languages;
 }) {
   const items: unknown[] = Array.isArray(p.value) ? p.value : [];
   const item = p.schema.items as Schema;
   const set = (next: unknown[]) => p.onChange(next.length || p.required ? next : undefined);
-  const move = (i: number, d: number) => {
-    const next = [...items];
-    [next[i], next[i + d]] = [next[i + d], next[i]];
-    set(next);
-  };
   const blank = item.type === "object" ? {} : item.type === "string" ? "" : undefined;
   return (
-    <fieldset className="rounded-lg border border-slate-200 bg-slate-50/50 p-4">
-      <legend className="px-1.5 text-sm font-medium text-slate-900">
-        {p.label} <span className="font-normal text-slate-400">({items.length})</span>
-      </legend>
-      <ol className="space-y-2">
-        {items.map((v, i) => (
-          <li key={i} className="flex items-start gap-2">
-            <span className="w-5 pt-1 text-right text-xs text-slate-400">{i + 1}</span>
+    <div>
+      <Sortable
+        items={items}
+        keyOf={(_, i) => String(i)}
+        onReorder={set}
+        className="space-y-2"
+        render={(v, i, handle) => (
+          <div
+            className={`flex items-start gap-1.5 ${item.type === "object" ? "rounded-lg border border-slate-200 p-2" : ""}`}
+          >
+            <span className="pt-1">{handle}</span>
             <div className="min-w-0 flex-1">
-              <Field
-                schema={item}
-                value={v}
-                onChange={(nv) => set(items.map((x, j) => (j === i ? nv : x)))}
-                label=""
-                required
-                languages={p.languages}
-              />
+              {item.type === "object" && item.properties && !item.properties.$file ? (
+                <ObjectField
+                  schema={item}
+                  value={v}
+                  onChange={(nv) => set(items.map((x, j) => (j === i ? (nv ?? {}) : x)))}
+                  label=""
+                  flat
+                  inline
+                />
+              ) : (
+                <Field
+                  schema={item}
+                  value={v}
+                  onChange={(nv) => set(items.map((x, j) => (j === i ? nv : x)))}
+                  label=""
+                  required
+                />
+              )}
             </div>
-            <div className="flex shrink-0 gap-1 pt-1 text-xs">
-              <button
-                type="button"
-                className="text-slate-500 disabled:opacity-30"
-                disabled={i === 0}
-                onClick={() => move(i, -1)}
-                title="Move up"
-              >
-                ↑
-              </button>
-              <button
-                type="button"
-                className="text-slate-500 disabled:opacity-30"
-                disabled={i === items.length - 1}
-                onClick={() => move(i, 1)}
-                title="Move down"
-              >
-                ↓
-              </button>
-              <button
-                type="button"
-                className="text-slate-400 hover:text-red-600"
-                onClick={() => set(items.filter((_, j) => j !== i))}
-                title="Remove"
-              >
-                ×
-              </button>
-            </div>
-          </li>
-        ))}
-      </ol>
+            <span className="pt-1">
+              <RemoveButton onClick={() => set(items.filter((_, j) => j !== i))} />
+            </span>
+          </div>
+        )}
+      />
       <button
         type="button"
-        className="mt-3 text-sm font-medium text-brand hover:underline"
+        className="mt-2 text-sm font-medium text-brand hover:underline"
         onClick={() => set([...items, blank])}
       >
         + Add
       </button>
-    </fieldset>
-  );
-}
-
-function RefSelect(p: {
-  type: string;
-  value: string | undefined;
-  onChange: (v: string | undefined) => void;
-  required?: boolean | undefined;
-}) {
-  const { data = [] } = useQuery({
-    queryKey: ["records", p.type],
-    queryFn: () => api.records(p.type),
-  });
-  return (
-    <select
-      className={input}
-      value={p.value ?? ""}
-      onChange={(e) => p.onChange(e.target.value || undefined)}
-    >
-      {!p.required && <option value="">—</option>}
-      {p.value && !data.some((r) => r.id === p.value) && (
-        <option value={p.value}>{p.value} (not found)</option>
-      )}
-      {data.map((r) => (
-        <option key={r.id} value={r.id}>
-          {r.label}
-          {r.locale ? ` (${r.locale})` : ""} — {r.id}
-        </option>
-      ))}
-    </select>
-  );
-}
-
-function Markdown(p: { value: string; onChange: (v: string) => void }) {
-  const [preview, setPreview] = useState(false);
-  return (
-    <div className="overflow-hidden rounded-md bg-white shadow-sm ring-1 ring-inset ring-slate-300 focus-within:ring-2 focus-within:ring-brand">
-      <div className="flex gap-3 border-b border-slate-200 bg-slate-50 px-3 py-1.5 text-xs">
-        <button
-          type="button"
-          className={preview ? "text-slate-500" : "font-semibold"}
-          onClick={() => setPreview(false)}
-        >
-          Write
-        </button>
-        <button
-          type="button"
-          className={preview ? "font-semibold" : "text-slate-500"}
-          onClick={() => setPreview(true)}
-        >
-          Preview
-        </button>
-        <span className="ml-auto text-slate-400">Markdown</span>
-      </div>
-      {preview ? (
-        <div
-          className="prose-sm max-w-none px-3 py-2 text-sm [&_a]:text-blue-700 [&_a]:underline [&_li]:ml-5 [&_li]:list-disc [&_p]:mb-2"
-          dangerouslySetInnerHTML={{ __html: marked.parse(p.value, { async: false }) as string }}
-        />
-      ) : (
-        <textarea
-          className="block w-full resize-y border-0 px-3 py-2 font-mono text-[13px] leading-5 focus:ring-0 focus:outline-none"
-          rows={Math.min(24, Math.max(4, p.value.split("\n").length + 1))}
-          value={p.value}
-          onChange={(e) => p.onChange(e.target.value)}
-        />
-      )}
     </div>
   );
 }
@@ -420,12 +335,11 @@ function FileField(p: { value: { $file: string } | undefined; onChange: (v: any)
           className="size-20 rounded-lg border border-slate-200 object-cover"
         />
       )}
-      <code className="text-xs text-slate-500">{hash ? `${hash.slice(0, 12)}…` : "No file"}</code>
       <label className="cursor-pointer text-sm font-medium text-brand hover:underline">
         {busy ? "Uploading…" : hash ? "Replace" : "Upload"}
         <input
           type="file"
-          className="hidden"
+          className="sr-only"
           onChange={async (e) => {
             const f = e.target.files?.[0];
             if (!f) return;
