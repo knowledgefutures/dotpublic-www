@@ -4,7 +4,7 @@
 import { Validator } from "@cfworker/json-schema";
 import { and, desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
-import { sha256Hex } from "../shared/canonical.ts";
+import { recordHash, sha256Hex } from "../shared/canonical.ts";
 import { schemas } from "../shared/schema.ts";
 import { Site, type Rec } from "../site/model.ts";
 import { render } from "../site/render.tsx";
@@ -113,7 +113,7 @@ admin.get("/overview", async (c) => {
 
 admin.get("/schemas", (c) => c.json(schemas));
 
-/** One type's records, published and drafted, labelled. */
+/** One type's records, published and drafted, labelled, each as it would be published. */
 admin.get("/records/:type", async (c) => {
   const type = c.req.param("type");
   if (!types[type]) return c.json({ error: "No such type" }, 404);
@@ -130,15 +130,17 @@ admin.get("/records/:type", async (c) => {
       label: labelOf(type, data ?? r.data, r.id),
       locale: (data ?? r.data).locale ?? null,
       draft: dr ? (dr.data === null ? "delete" : "change") : null,
+      data: data ?? r.data,
     };
   });
   for (const [id, dr] of drafts)
-    if (!rows.some((r) => r.id === id))
+    if (!rows.some((r) => r.id === id) && dr.data)
       out.push({
         id,
         label: labelOf(type, dr.data, id),
-        locale: dr.data?.locale ?? null,
+        locale: dr.data.locale ?? null,
         draft: "new",
+        data: dr.data,
       });
   return c.json(out.sort((a, b) => a.label.localeCompare(b.label)));
 });
@@ -166,46 +168,93 @@ admin.get("/records/:type/:id", async (c) => {
   });
 });
 
-/** Save a draft. The base is the published record as it was when editing began. */
+type DraftWrite = { type: string; id: string; data: Record<string, unknown> | null };
+/** A burst of saves from the same person on the same record is one entry in the activity log. */
+const AUDIT_QUIET_MS = 10 * 60 * 1000;
+
+/**
+ * Save drafts, all or none. The base is the published record as it was when editing began.
+ * A draft that has come back to exactly what's published is dropped: there's nothing to
+ * publish.
+ */
+async function saveDrafts(env: Env, userId: string, writes: DraftWrite[]) {
+  const d = db(env);
+  const now = new Date().toISOString();
+  const statements = [];
+  const problems: Record<string, string[]> = {};
+  for (const { type, id, data } of writes) {
+    const isDraft = and(eq(t.drafts.type, type), eq(t.drafts.id, id));
+    const existing = await d.select().from(t.drafts).where(isDraft).get();
+    const pub = await d
+      .select({ hash: t.records.hash })
+      .from(t.records)
+      .where(and(eq(t.records.type, type), eq(t.records.id, id)))
+      .get();
+    problems[`${type}/${id}`] = data ? validate(type, data) : [];
+    if (data && pub && (await recordHash(type, id, data)) === pub.hash) {
+      if (existing) statements.push(d.delete(t.drafts).where(isDraft));
+      continue;
+    }
+    statements.push(
+      d
+        .insert(t.drafts)
+        .values({
+          type,
+          id,
+          data,
+          baseHash: existing ? existing.baseHash : (pub?.hash ?? null),
+          updatedBy: userId,
+          updatedAt: now,
+        })
+        .onConflictDoUpdate({
+          target: [t.drafts.type, t.drafts.id],
+          set: { data, updatedBy: userId, updatedAt: now },
+        }),
+    );
+    const quiet =
+      existing &&
+      existing.updatedBy === userId &&
+      (existing.data === null) === (data === null) &&
+      Date.parse(now) - Date.parse(existing.updatedAt) < AUDIT_QUIET_MS;
+    if (!quiet)
+      statements.push(
+        d.insert(t.audit).values({
+          userId,
+          action: data === null ? "draft-delete" : "draft-save",
+          detail: { type, id },
+        }),
+      );
+  }
+  const [first, ...rest] = statements;
+  if (first) await d.batch([first, ...rest]);
+  return problems;
+}
+
+const badWrite = (w: DraftWrite) =>
+  !types[w.type]
+    ? `No such type: ${w.type}`
+    : typeof w.id !== "string" || !w.id.trim() || /[\s/]/.test(w.id)
+      ? "Ids can't contain spaces or slashes."
+      : null;
+
+/** Save one draft. */
 admin.put("/drafts/:type/:id", async (c) => {
   const { type, id } = c.req.param();
-  if (!types[type]) return c.json({ error: "No such type" }, 404);
-  if (!id.trim() || /[\s/]/.test(id))
-    return c.json({ error: "Ids can't contain spaces or slashes." }, 422);
   const { data } = (await c.req.json()) as { data: Record<string, unknown> | null };
-  const d = db(c.env);
-  const user = c.get("user")!;
-  const existing = await d
-    .select()
-    .from(t.drafts)
-    .where(and(eq(t.drafts.type, type), eq(t.drafts.id, id)))
-    .get();
-  const pub = await d
-    .select({ hash: t.records.hash })
-    .from(t.records)
-    .where(and(eq(t.records.type, type), eq(t.records.id, id)))
-    .get();
-  const row = {
-    type,
-    id,
-    data,
-    baseHash: existing ? existing.baseHash : (pub?.hash ?? null),
-    updatedBy: user.id,
-    updatedAt: new Date().toISOString(),
-  };
-  await d
-    .insert(t.drafts)
-    .values(row)
-    .onConflictDoUpdate({
-      target: [t.drafts.type, t.drafts.id],
-      set: { data, updatedBy: user.id, updatedAt: row.updatedAt },
-    });
-  await d.insert(t.audit).values({
-    userId: user.id,
-    action: data === null ? "draft-delete" : "draft-save",
-    detail: { type, id },
-  });
-  return c.json({ ok: true, problems: data ? validate(type, data) : [] });
+  const bad = badWrite({ type, id, data });
+  if (bad) return c.json({ error: bad }, 422);
+  const problems = await saveDrafts(c.env, c.get("user")!.id, [{ type, id, data }]);
+  return c.json({ ok: true, problems: problems[`${type}/${id}`] ?? [] });
+});
+
+/** Save several drafts at once, all or none: a page and its sections, as the editor saves them. */
+admin.put("/drafts", async (c) => {
+  const { drafts } = (await c.req.json()) as { drafts: DraftWrite[] };
+  if (!Array.isArray(drafts) || drafts.length > 200)
+    return c.json({ error: "Send up to 200 drafts." }, 422);
+  const bad = drafts.map(badWrite).find(Boolean);
+  if (bad) return c.json({ error: bad }, 422);
+  return c.json({ ok: true, problems: await saveDrafts(c.env, c.get("user")!.id, drafts) });
 });
 
 admin.delete("/drafts/:type/:id", async (c) => {

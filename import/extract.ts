@@ -15,7 +15,7 @@ import { join, relative } from "node:path";
 import * as cheerio from "cheerio";
 import type { Cheerio, CheerioAPI } from "cheerio";
 import type { AnyNode, Element } from "domhandler";
-import TurndownService from "turndown";
+import { htmlToMarkdown } from "../src/shared/markdown.ts";
 import { schemas, LOCALES, type Locale } from "../src/shared/schema.ts";
 
 const [snapshotDir, outDir] = process.argv.slice(2);
@@ -62,15 +62,7 @@ function prune<T>(v: T): T {
 
 // ── Markdown ──────────────────────────────────────────────────────────────────────
 
-const td = new TurndownService({
-  headingStyle: "atx",
-  bulletListMarker: "-",
-  emDelimiter: "*",
-  strongDelimiter: "**",
-  codeBlockStyle: "fenced",
-});
-td.remove(["script", "style"]);
-const md = (html: string) => td.turndown(html).trim();
+const md = htmlToMarkdown();
 const squash = (s: string) => s.replace(/\s+/g, " ").trim();
 
 // ── Paths and locales ─────────────────────────────────────────────────────────────
