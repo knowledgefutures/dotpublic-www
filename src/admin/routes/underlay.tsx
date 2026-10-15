@@ -208,7 +208,7 @@ export function Underlay() {
                   [
                     "manual",
                     Hand,
-                    "By hand",
+                    "Manually",
                     "Nothing reaches Underlay until someone presses Push.",
                   ],
                   [

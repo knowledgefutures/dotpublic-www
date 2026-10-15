@@ -40,7 +40,7 @@ export function Dashboard() {
           tone={o.pending.length ? "blue" : "green"}
           label="Published, not yet in Underlay"
           value={o.pending.length}
-          hint={o.pushMode === "daily" ? "Pushed nightly" : "Pushed by hand"}
+          hint={o.pushMode === "daily" ? "Pushed nightly" : "Pushed manually"}
         />
         <Stat
           icon={FileText}
