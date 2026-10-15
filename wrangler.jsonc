@@ -43,7 +43,7 @@
     // host asks not to be indexed (robots.txt), so it doesn't compete with the live site.
     "CANONICAL_URL": "https://dotpublic.org",
     "OIDC_ISSUER_URL": "https://auth.knowledgefutures.org",
-    "OIDC_CLIENT_ID": "kf_dotpublic_www",
+    "OIDC_CLIENT_ID": "dotpublic_www",
     "UNDERLAY_URL": "https://www.underlay.org",
     "UNDERLAY_COLLECTION": "dotpublic/www",
     // Promoted to admin on sign-in, and only ever upward. A KF Auth account grants nothing

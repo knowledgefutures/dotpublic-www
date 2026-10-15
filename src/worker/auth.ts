@@ -1,7 +1,8 @@
-// KF Auth sign-in (OIDC, discovery-first), ported from jocn/forum's auth.ts. Needs a
-// `kf_dotpublic_www` entry in kf-auth's apps.prod.yaml with this site's
-// /auth/callback. Security: PKCE S256, a 24-byte state, httpOnly secure Lax cookies, the
-// access token used once for userinfo and dropped, relative-only return paths.
+// KF Auth sign-in (OIDC, discovery-first), ported from jocn/forum's auth.ts. The client is
+// `dotpublic_www`, registered in the KF Console (staff → OAuth clients) with this site's
+// /auth/callback; its secret is the OIDC_CLIENT_SECRET Worker secret. Security: PKCE S256,
+// a 24-byte state, httpOnly secure Lax cookies, the access token used once for userinfo
+// and dropped, relative-only return paths.
 //
 // The cookie says who you are; the users table says what you may do. Being a KF Auth
 // admin grants nothing here.

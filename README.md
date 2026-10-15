@@ -77,8 +77,9 @@ pnpm deploy                      # vite build && wrangler deploy
 ```
 
 Secrets (`wrangler secret put`): `UNDERLAY_API_KEY` (writes to `dotpublic/www`),
-`SESSION_SECRET`, `OIDC_CLIENT_SECRET` (the `kf_dotpublic_www` client in kf-auth's
-`apps.prod.yaml`).
+`SESSION_SECRET`, and `OIDC_CLIENT_SECRET`. The last is the secret of the `dotpublic_www`
+OAuth client in the KF Console (staff → OAuth clients), shown once when the client is
+created or rotated.
 
 Changing `src/shared/schema.ts` changes the content model. The next publish sends the new
 type set, and Underlay checks every record against it.
