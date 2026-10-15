@@ -72,6 +72,10 @@ export async function startLogin(c: AppContext) {
   url.searchParams.set("state", state);
   url.searchParams.set("code_challenge", await challenge(verifier));
   url.searchParams.set("code_challenge_method", "S256");
+  // An invite link carries the person's address: KF Auth opens on its emailed-code form with
+  // it filled in (and creates their account if they don't have one).
+  const hint = c.req.query("login_hint")?.trim().toLowerCase();
+  if (hint && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(hint)) url.searchParams.set("login_hint", hint);
   return c.redirect(url.toString(), 302);
 }
 

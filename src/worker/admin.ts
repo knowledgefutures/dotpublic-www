@@ -384,6 +384,53 @@ admin.patch("/users/:id", async (c) => {
   return c.json({ ok: true });
 });
 
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * Add someone by email, before they've signed in. The row is matched to their KF account
+ * by email the first time they sign in (or sign up) through KF Auth; until then they show
+ * as invited.
+ */
+admin.post("/users", async (c) => {
+  const me = c.get("user")!;
+  if (me.role !== "admin") return c.json({ error: "Admins only" }, 403);
+  const body = (await c.req.json()) as {
+    email?: string;
+    name?: string;
+    role?: "admin" | "editor" | "none";
+    personId?: string | null;
+  };
+  const email = body.email?.trim().toLowerCase() ?? "";
+  if (!EMAIL.test(email)) return c.json({ error: "That doesn't look like an email address." }, 422);
+  const role = body.role ?? "editor";
+  if (!["admin", "editor", "none"].includes(role)) return c.json({ error: "Unknown role" }, 422);
+  const d = db(c.env);
+  if (await d.select().from(t.users).where(eq(t.users.email, email)).get())
+    return c.json({ error: `${email} is already a user.` }, 409);
+  const id = crypto.randomUUID();
+  await d
+    .insert(t.users)
+    .values({ id, email, name: body.name?.trim() || email, role, personId: body.personId ?? null });
+  await d.insert(t.audit).values({ userId: me.id, action: "user-add", detail: { email, role } });
+  return c.json({ id, email, role }, 201);
+});
+
+/** Remove someone's access entirely. Their past edits keep their name. */
+admin.delete("/users/:id", async (c) => {
+  const me = c.get("user")!;
+  if (me.role !== "admin") return c.json({ error: "Admins only" }, 403);
+  const id = c.req.param("id");
+  if (id === me.id) return c.json({ error: "You can't remove yourself." }, 422);
+  const d = db(c.env);
+  const user = await d.select().from(t.users).where(eq(t.users.id, id)).get();
+  if (!user) return c.json({ error: "Not found" }, 404);
+  await d.delete(t.users).where(eq(t.users.id, id));
+  await d
+    .insert(t.audit)
+    .values({ userId: me.id, action: "user-remove", detail: { email: user.email } });
+  return c.json({ ok: true });
+});
+
 /** The preview: a public page rendered with the drafts applied. Served at /admin/preview/*. */
 export async function preview(env: Env, path: string) {
   const d = db(env);

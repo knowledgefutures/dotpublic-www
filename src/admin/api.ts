@@ -159,7 +159,14 @@ export const api = {
     ),
   history: () =>
     call<{ releases: Release[]; versions: Version[]; audit: Activity[] }>("GET", "/history"),
-  users: () => call<(User & { lastSeenAt: string | null; createdAt: string })[]>("GET", "/users"),
+  users: () =>
+    call<(User & { lastSeenAt: string | null; createdAt: string; sub: string | null })[]>(
+      "GET",
+      "/users",
+    ),
+  addUser: (u: { email: string; name?: string; role: Role; personId?: string | null }) =>
+    call<{ id: string; email: string; role: Role }>("POST", "/users", u),
+  removeUser: (id: string) => call<{ ok: true }>("DELETE", `/users/${enc(id)}`),
   updateUser: (id: string, patch: { role?: Role; personId?: string | null }) =>
     call<{ ok: true }>("PATCH", `/users/${enc(id)}`, patch),
 };
