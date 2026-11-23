@@ -46,6 +46,16 @@ export function stamp(
   return { ...data, provenance };
 }
 
+/**
+ * The name a publish puts on pages and in the version note: the Person they publish as, or
+ * their account's name. Never an email address: accounts made by an emailed code can have no
+ * name, and the account's name then falls back to the address, which isn't for publishing.
+ */
+export function publisherName(accountName: string, personName?: string | null): string | null {
+  const name = (personName ?? "").trim() || accountName.trim();
+  return name && !name.includes("@") ? name : null;
+}
+
 /** Drafts whose published record changed since the draft began (a pull from Underlay). */
 export async function conflicts(d: Db): Promise<string[]> {
   const rows = await d
@@ -75,6 +85,20 @@ export async function publish(env: Env, d: Db, user: User, note: string): Promis
       "These records changed since they were edited here. Review them first.",
       stale,
     );
+
+  const person = user.personId
+    ? await d
+        .select({ data: t.records.data })
+        .from(t.records)
+        .where(and(eq(t.records.type, "Person"), eq(t.records.id, user.personId)))
+        .get()
+    : undefined;
+  const name = publisherName(user.name, person?.data.name as string | undefined);
+  if (!name)
+    throw new PublishError(
+      "Pages name who published them, and your account has only an email address. In Users, an admin chooses who you publish as; then publish.",
+    );
+  user = { ...user, name };
 
   const today = new Date().toISOString().slice(0, 10);
   const problems: string[] = [];
