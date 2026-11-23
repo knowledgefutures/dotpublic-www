@@ -9,7 +9,7 @@ import { render, type Rendered } from "../site/render.tsx";
 import type { Ctx } from "../site/views/types.ts";
 import * as t from "./db/schema.ts";
 import type { AppContext, Env } from "./env.ts";
-import { db, getHead, getLive, type Db, type Head } from "./mirror.ts";
+import { ASSET_HASH_SQL, db, getHead, getLive, type Db, type Head } from "./mirror.ts";
 
 const entry = (manifest as Record<string, { file: string; css?: string[] }>)[
   "site/client/site.ts"
@@ -271,19 +271,19 @@ async function resize(
 export async function serveOldPath(c: AppContext): Promise<Response | null> {
   const path = new URL(c.req.url).pathname;
   const row = await c.env.DB.prepare(
-    `select json_extract(data, '$.file."$file"') as f, json_extract(data, '$.mediaType') as t from records where type = 'Asset' and json_extract(data, '$.path') = ?`,
+    `select ${ASSET_HASH_SQL} as f, json_extract(data, '$.mediaType') as t from records where type = 'Asset' and json_extract(data, '$.path') = ?`,
   )
     .bind(path)
     .first<{ f: string; t: string }>();
-  const obj = row?.f ? await c.env.FILES.get(`files/${row.f.slice(7)}`) : null;
+  const obj = row?.f ? await c.env.FILES.get(`files/${row.f}`) : null;
   return obj ? new Response(obj.body, { headers: { "content-type": row!.t, ...IMMUTABLE } }) : null;
 }
 
 async function assetType(env: Env, hash: string) {
   const row = await env.DB.prepare(
-    `select json_extract(data, '$.mediaType') as t from records where type = 'Asset' and json_extract(data, '$.file."$file"') = ?`,
+    `select json_extract(data, '$.mediaType') as t from records where type = 'Asset' and ${ASSET_HASH_SQL} = ?`,
   )
-    .bind(`sha256:${hash}`)
+    .bind(hash)
     .first<{ t: string }>();
   return row?.t ?? null;
 }

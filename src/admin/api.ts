@@ -1,5 +1,7 @@
 // The admin's calls to /api/admin, and the shapes it gets back.
 
+import type { AssetRef } from "../shared/asset-ref.ts";
+
 export type Json = Record<string, any>;
 export type Schema = Json;
 export type Role = "admin" | "editor" | "none";
@@ -135,12 +137,12 @@ export const api = {
   pages: () => call<Pages>("GET", "/pages"),
   upload: async (file: File) =>
     call<{
-      file: { $file: string };
+      file: AssetRef;
       mediaType: string;
       bytes: number;
       width?: number;
       height?: number;
-    }>("POST", "/upload", undefined, {
+    }>("POST", `/upload?${new URLSearchParams({ name: file.name })}`, undefined, {
       type: file.type || "application/octet-stream",
       bytes: await file.arrayBuffer(),
     }),

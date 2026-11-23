@@ -138,10 +138,15 @@ const organisationEntry = {
   additionalProperties: false,
 };
 
+/** An Underlay asset reference (protocol v3 §2.3): the file, what it is, and its name. */
 const fileRef = {
   type: "object",
-  required: ["$file"],
-  properties: { $file: { type: "string", pattern: "^sha256:[0-9a-f]{64}$" } },
+  required: ["$asset"],
+  properties: {
+    $asset: { type: "string", pattern: "^ul:asset:[0-9a-f]{64}$" },
+    mediaType: { ...text, description: "What the file is: a media type, such as image/png" },
+    fileName: { ...text, description: "What a download of it is saved as" },
+  },
   additionalProperties: false,
 };
 

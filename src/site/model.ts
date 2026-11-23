@@ -3,6 +3,7 @@
 // functions out; no I/O, so it's built once per version per isolate and tested offline.
 
 import { Marked } from "marked";
+import { assetHash } from "../shared/asset-ref.ts";
 import { DEFAULT_STRINGS, type StringKey } from "../shared/strings.ts";
 import type {
   Asset,
@@ -400,7 +401,8 @@ export class Site {
   ): Picture | undefined {
     const asset = this.get("Asset", assetId);
     if (!asset) return undefined;
-    const hash = asset.file.$file.slice(7);
+    const hash = assetHash(asset.file);
+    if (!hash) return undefined;
     const alt = altOverride ?? this.localized(asset.alt, locale) ?? "";
     const altLang =
       altOverride || asset.alt[locale] || locale === DEFAULT_LOCALE ? undefined : DEFAULT_LOCALE;

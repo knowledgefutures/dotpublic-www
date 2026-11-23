@@ -3,10 +3,11 @@
 // type added to the content model is editable here without new code:
 //   x-ref → a picker of that type's records     x-markdown → formatted text
 //   x-system → shown, not edited                patternProperties by locale → the language being edited
-//   a { $file } object → an upload             a list of links → one line per link
+//   a { $asset } object → an upload            a list of links → one line per link
 //   other lists → reorderable items
 
 import { useState } from "react";
+import { assetHash } from "../shared/asset-ref.ts";
 import { api, type Json, type Schema } from "./api.ts";
 import { LinkList, LocalizedInput, RecordPicker, RemoveButton, Sortable } from "./controls.tsx";
 import { RichText } from "./rich-text.tsx";
@@ -144,7 +145,7 @@ export function Field(p: {
     return wrap(<ArrayField {...p} />, true);
   }
   if (s.type === "object") {
-    if (s.properties?.$file) return wrap(<FileField value={p.value} onChange={p.onChange} />);
+    if (s.properties?.$asset) return wrap(<FileField value={p.value} onChange={p.onChange} />);
     if (s.patternProperties)
       return wrap(<LocalizedInput value={p.value} onChange={p.onChange} label={p.label} />);
     if (!s.properties && typeof s.additionalProperties === "object") return <MapField {...p} />;
@@ -287,7 +288,7 @@ function ArrayField(p: {
           >
             <span className="pt-1">{handle}</span>
             <div className="min-w-0 flex-1">
-              {item.type === "object" && item.properties && !item.properties.$file ? (
+              {item.type === "object" && item.properties && !item.properties.$asset ? (
                 <ObjectField
                   schema={item}
                   value={v}
@@ -323,9 +324,9 @@ function ArrayField(p: {
   );
 }
 
-function FileField(p: { value: { $file: string } | undefined; onChange: (v: any) => void }) {
+function FileField(p: { value: Json | undefined; onChange: (v: any) => void }) {
   const [busy, setBusy] = useState(false);
-  const hash = p.value?.$file?.slice(7);
+  const hash = assetHash(p.value);
   return (
     <div className="flex items-center gap-3">
       {hash && (

@@ -4,6 +4,7 @@
 import { Validator } from "@cfworker/json-schema";
 import { and, desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
+import { assetRef } from "../shared/asset-ref.ts";
 import { recordHash, sha256Hex } from "../shared/canonical.ts";
 import { schemas } from "../shared/schema.ts";
 import { Site, type Rec } from "../site/model.ts";
@@ -327,7 +328,7 @@ admin.post("/upload", async (c) => {
   const hash = await sha256Hex(bytes);
   await c.env.FILES.put(`files/${hash}`, bytes, { httpMetadata: { contentType: mediaType } });
   return c.json({
-    file: { $file: `sha256:${hash}` },
+    file: assetRef(hash, mediaType, c.req.query("name")?.trim() || undefined),
     mediaType,
     bytes: bytes.byteLength,
     ...dimensions(new Uint8Array(bytes), mediaType),

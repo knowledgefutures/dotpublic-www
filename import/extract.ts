@@ -15,6 +15,7 @@ import { join, relative } from "node:path";
 import * as cheerio from "cheerio";
 import type { Cheerio, CheerioAPI } from "cheerio";
 import type { AnyNode, Element } from "domhandler";
+import { assetRef as fileRef, fileNameOf } from "../src/shared/asset-ref.ts";
 import { htmlToMarkdown } from "../src/shared/markdown.ts";
 import { schemas, LOCALES, type Locale } from "../src/shared/schema.ts";
 
@@ -882,7 +883,7 @@ for (const path of usedAssets) {
     if (!alt.en) throw new Error(`${path}: no alt text in any locale`);
   }
   put("Asset", id, {
-    file: { $file: `sha256:${hash}` },
+    file: fileRef(hash, a.type.split(";")[0], fileNameOf(path)),
     path,
     mediaType: a.type.split(";")[0],
     bytes: a.bytes,
@@ -896,7 +897,7 @@ if (!usedAssets.has(logo) && manifest.assets[logo]) {
   const hash = createHash("sha256").update(buf).digest("hex");
   files[hash] = relative(outDir, join(snapshotDir, "assets", "img/logo.svg"));
   put("Asset", "logo.svg", {
-    file: { $file: `sha256:${hash}` },
+    file: fileRef(hash, "image/svg+xml", "logo.svg"),
     path: logo,
     mediaType: "image/svg+xml",
     bytes: buf.length,

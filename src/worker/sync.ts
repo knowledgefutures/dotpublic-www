@@ -8,6 +8,7 @@ import { recordHash } from "../shared/canonical.ts";
 import * as t from "./db/schema.ts";
 import type { Env } from "./env.ts";
 import {
+  ASSET_HASH_SQL,
   getHead,
   getState,
   inserts,
@@ -161,10 +162,11 @@ export async function sync(env: Env, d: Db): Promise<SyncResult> {
   // Files the records reference that R2 doesn't hold yet.
   let files = 0;
   const assets = await env.DB.prepare(
-    "select json_extract(data, '$.file.\"$file\"') as f from records where type = 'Asset'",
+    // The file's hash, from `$asset` (ul:asset:<hex>) or the older `$file` (sha256:<hex>).
+    `select ${ASSET_HASH_SQL} as f from records where type = 'Asset'`,
   ).all<{ f: string }>();
   for (const { f } of assets.results) {
-    const hash = f?.slice(7);
+    const hash = f;
     if (!hash || (await env.FILES.head(`files/${hash}`))) continue;
     try {
       await env.FILES.put(`files/${hash}`, await ul.file(hash));

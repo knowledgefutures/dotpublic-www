@@ -22,6 +22,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { assetHash } from "../shared/asset-ref.ts";
 import { api, type Json, type RecordRow } from "./api.ts";
 import { input } from "./ui.tsx";
 
@@ -38,7 +39,7 @@ export function useRecords(type: string) {
 
 /** An image record's thumbnail, by the hash of its file. */
 export function thumb(asset: Json | undefined, size: 160 | 320 = 160) {
-  const hash = asset?.file?.$file?.slice(7);
+  const hash = assetHash(asset?.file);
   return hash ? `/media/${hash}/${size}.webp` : null;
 }
 

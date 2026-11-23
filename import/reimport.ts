@@ -119,9 +119,15 @@ const added: string[] = [];
 const updated: string[] = [];
 const removed: string[] = [];
 const outdated: string[] = [];
-for (const [key, r] of kept) {
+for (const [key, fresh] of kept) {
   const was = live.get(key);
   if (madeHere.includes(was!)) continue;
+  // The extractor can't tell every outdated translation (it compares section counts): one the
+  // site has marked outdated stays so.
+  const r =
+    was?.data.translationStatus === "outdated" && fresh.data.translationStatus !== "outdated"
+      ? { ...fresh, data: { ...fresh.data, translationStatus: "outdated" } }
+      : fresh;
   if (!was) {
     let data = r.data;
     if (isDocument(r.type)) {

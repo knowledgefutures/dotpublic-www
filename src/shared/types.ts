@@ -1,6 +1,8 @@
 // The shapes of the collection's records, as TypeScript. src/shared/schema.ts is the
 // source of truth; these follow it.
 
+import type { AssetRef, LegacyFileRef } from "./asset-ref.ts";
+
 export type Link = { label: string; href: string };
 export type Localized = Record<string, string>;
 
@@ -109,7 +111,7 @@ export type Organization = {
 };
 export type Instrument = { issuer: string; title: string; url?: string; note?: string };
 export type Asset = {
-  file: { $file: string };
+  file: AssetRef | LegacyFileRef;
   path?: string;
   mediaType: string;
   bytes?: number;

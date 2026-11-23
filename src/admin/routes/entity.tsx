@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Trash2, Undo2, Upload } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
+import { assetHash } from "../../shared/asset-ref.ts";
 import { api, editable, type Json } from "../api.ts";
 import { useAutosave } from "../autosave.ts";
 import { ImageField, put, UploadImage } from "../blocks.tsx";
@@ -362,7 +363,7 @@ function InstrumentForm({ value: v, onChange }: FormProps) {
 
 function AssetForm({ value: v, onChange }: FormProps) {
   const set = (k: string, x: unknown) => onChange(put(v, k, x));
-  const hash = v.file?.$file?.slice(7);
+  const hash = assetHash(v.file);
   const [busy, setBusy] = useState(false);
   return (
     <div className="space-y-6">

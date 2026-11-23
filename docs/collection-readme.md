@@ -41,7 +41,7 @@ own editor and its own disclosure, and its `translationOf` points at the English
 | `Person` | A member of the team or an advisor, with role and biography by language |
 | `Organization` | An organisation, cited by the standards or a partner |
 | `Instrument` | A law, regulation or technical standard the standards cite |
-| `Asset` | An image. The file is held here by its SHA-256, with alt text in each language. |
+| `Asset` | An image. The file is held here by its SHA-256 and attached with `{"$asset": "ul:asset:<sha256>", "mediaType", "fileName"}`, with alt text in each language. |
 
 References between records are ids. A standard's `instruments` are `Instrument` ids, for
 example, so an organisation or law cited by several standards is one record. Long text is

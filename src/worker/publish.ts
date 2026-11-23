@@ -5,6 +5,7 @@
 
 import { Validator } from "@cfworker/json-schema";
 import { and, eq, isNull } from "drizzle-orm";
+import { assetHash } from "../shared/asset-ref.ts";
 import { jcs, recordHash } from "../shared/canonical.ts";
 import { schemas as codeSchemas } from "../shared/schema.ts";
 import * as t from "./db/schema.ts";
@@ -232,9 +233,8 @@ export async function push(
   // A file's media type, from the Asset that holds it.
   const mediaTypes = new Map<string, string>();
   for (const p of waiting) {
-    const ref = (p.data?.file as { $file?: string } | undefined)?.$file;
-    if (p.type === "Asset" && ref && typeof p.data?.mediaType === "string")
-      mediaTypes.set(ref.replace(/^sha256:/, ""), p.data.mediaType);
+    const hash = p.type === "Asset" ? assetHash(p.data?.file) : null;
+    if (hash && typeof p.data?.mediaType === "string") mediaTypes.set(hash, p.data.mediaType);
   }
 
   const result = await underlay(env).push({

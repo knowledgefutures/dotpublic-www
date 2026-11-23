@@ -9,6 +9,12 @@ import type { Env } from "./env.ts";
 export const db = (env: Env) => drizzle(env.DB, { schema: t });
 export type Db = ReturnType<typeof db>;
 
+/**
+ * SQL for an Asset record's file hash (bare hex), from its `$asset` reference
+ * (`ul:asset:<hex>`) or the older `$file` one (`sha256:<hex>`).
+ */
+export const ASSET_HASH_SQL = `coalesce(substr(json_extract(data, '$.file."$asset"'), 10), substr(json_extract(data, '$.file."$file"'), 8))`;
+
 /** The Underlay head. */
 export type Head = { semver: string; hash: string };
 /** The latest release on the site. */
