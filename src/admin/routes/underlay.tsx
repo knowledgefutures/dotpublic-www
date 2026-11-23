@@ -82,7 +82,7 @@ export function Underlay() {
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_24rem]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="space-y-6">
           <Card
             title="Waiting to push"
@@ -98,34 +98,36 @@ export function Underlay() {
                 The collection matches what's published on the site.
               </Empty>
             ) : (
-              <table className={table}>
-                <thead>
-                  <tr>
-                    <th className={th}>Record</th>
-                    <th className={th}>Change</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {o.pending.map((p) => (
-                    <tr key={`${p.type}/${p.id}`} className={row}>
-                      <td className={td}>
-                        <Link
-                          className="font-medium text-slate-900 hover:text-brand"
-                          to={`/records/${p.type}/${encodeURIComponent(p.id)}`}
-                        >
-                          {p.label}
-                        </Link>
-                        <p className="mt-0.5 font-mono text-xs text-slate-400">
-                          {p.type}/{p.id}
-                        </p>
-                      </td>
-                      <td className={td}>
-                        <ChangeBadge change={p.change} />
-                      </td>
+              <div className="overflow-x-auto">
+                <table className={table}>
+                  <thead>
+                    <tr>
+                      <th className={th}>Record</th>
+                      <th className={th}>Change</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {o.pending.map((p) => (
+                      <tr key={`${p.type}/${p.id}`} className={row}>
+                        <td className={td}>
+                          <Link
+                            className="font-medium text-slate-900 hover:text-brand"
+                            to={`/records/${p.type}/${encodeURIComponent(p.id)}`}
+                          >
+                            {p.label}
+                          </Link>
+                          <p className="mt-0.5 font-mono text-xs text-slate-400">
+                            {p.type}/{p.id}
+                          </p>
+                        </td>
+                        <td className={td}>
+                          <ChangeBadge change={p.change} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </Card>
           {unpushed.length > 0 && (

@@ -53,102 +53,104 @@ export function Users() {
         title="Users"
         description="Editors draft, publish and push; admins also choose when pushes happen and manage this list. “Publishes as” is the person named as editor on the pages they publish."
       />
-      <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <Card flush>
           {error && (
             <div className="px-5 pt-4">
               <Notice tone="error" title={error.message} />
             </div>
           )}
-          <table className={table}>
-            <thead>
-              <tr>
-                <th className={th}>Name</th>
-                <th className={th}>Role</th>
-                <th className={th}>Publishes as</th>
-                <th className={th}>Last seen</th>
-                <th className={th} />
-              </tr>
-            </thead>
-            <tbody>
-              {users.data?.map((u) => {
-                const invited = !u.sub && !u.lastSeenAt;
-                return (
-                  <tr key={u.id} className={row}>
-                    <td className={td}>
-                      <p className="font-medium text-slate-900">{u.name}</p>
-                      <p className="text-xs text-slate-500">{u.email}</p>
-                    </td>
-                    <td className={td}>
-                      <select
-                        className={`${select} min-w-32`}
-                        value={u.role}
-                        disabled={u.id === me.data?.id}
-                        onChange={(e) =>
-                          update.mutate({ id: u.id, patch: { role: e.target.value as Role } })
-                        }
-                      >
-                        <option value="none">No access</option>
-                        <option value="editor">Editor</option>
-                        <option value="admin">Admin</option>
-                      </select>
-                    </td>
-                    <td className={td}>
-                      <select
-                        className={`${select} max-w-56`}
-                        value={u.personId ?? ""}
-                        onChange={(e) =>
-                          update.mutate({ id: u.id, patch: { personId: e.target.value || null } })
-                        }
-                      >
-                        <option value="">Their name only</option>
-                        {people.data?.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.label}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td className={`${td} whitespace-nowrap`}>
-                      {invited ? (
-                        <div className="space-y-1">
-                          <Badge tone="amber">Invited</Badge>
-                          <button
-                            className="flex items-center gap-1 text-xs font-medium text-brand hover:underline"
-                            onClick={() => copy(u.email)}
-                          >
-                            {copied === u.email ? (
-                              <Check className="size-3.5" />
-                            ) : (
-                              <Copy className="size-3.5" />
-                            )}
-                            {copied === u.email ? "Copied" : "Copy sign-in link"}
-                          </button>
-                        </div>
-                      ) : (
-                        <span className="text-slate-500">{ago(u.lastSeenAt)}</span>
-                      )}
-                    </td>
-                    <td className={`${td} text-right`}>
-                      {u.id !== me.data?.id && (
-                        <button
-                          className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-700"
-                          title="Remove"
-                          onClick={() =>
-                            confirm(
-                              `Remove ${u.email}? They lose access; their past edits keep their name.`,
-                            ) && remove.mutate(u.id)
+          <div className="overflow-x-auto">
+            <table className={table}>
+              <thead>
+                <tr>
+                  <th className={th}>Name</th>
+                  <th className={th}>Role</th>
+                  <th className={th}>Publishes as</th>
+                  <th className={th}>Last seen</th>
+                  <th className={th} />
+                </tr>
+              </thead>
+              <tbody>
+                {users.data?.map((u) => {
+                  const invited = !u.sub && !u.lastSeenAt;
+                  return (
+                    <tr key={u.id} className={row}>
+                      <td className={td}>
+                        <p className="font-medium text-slate-900">{u.name}</p>
+                        <p className="text-xs text-slate-500">{u.email}</p>
+                      </td>
+                      <td className={td}>
+                        <select
+                          className={`${select} min-w-32`}
+                          value={u.role}
+                          disabled={u.id === me.data?.id}
+                          onChange={(e) =>
+                            update.mutate({ id: u.id, patch: { role: e.target.value as Role } })
                           }
                         >
-                          <Trash2 className="size-4" />
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                          <option value="none">No access</option>
+                          <option value="editor">Editor</option>
+                          <option value="admin">Admin</option>
+                        </select>
+                      </td>
+                      <td className={td}>
+                        <select
+                          className={`${select} min-w-40 max-w-56`}
+                          value={u.personId ?? ""}
+                          onChange={(e) =>
+                            update.mutate({ id: u.id, patch: { personId: e.target.value || null } })
+                          }
+                        >
+                          <option value="">Their name only</option>
+                          {people.data?.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.label}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className={`${td} whitespace-nowrap`}>
+                        {invited ? (
+                          <div className="space-y-1">
+                            <Badge tone="amber">Invited</Badge>
+                            <button
+                              className="flex items-center gap-1 text-xs font-medium text-brand hover:underline"
+                              onClick={() => copy(u.email)}
+                            >
+                              {copied === u.email ? (
+                                <Check className="size-3.5" />
+                              ) : (
+                                <Copy className="size-3.5" />
+                              )}
+                              {copied === u.email ? "Copied" : "Copy sign-in link"}
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-slate-500">{ago(u.lastSeenAt)}</span>
+                        )}
+                      </td>
+                      <td className={`${td} text-right`}>
+                        {u.id !== me.data?.id && (
+                          <button
+                            className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-700"
+                            title="Remove"
+                            onClick={() =>
+                              confirm(
+                                `Remove ${u.email}? They lose access; their past edits keep their name.`,
+                              ) && remove.mutate(u.id)
+                            }
+                          >
+                            <Trash2 className="size-4" />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </Card>
 
         <Card

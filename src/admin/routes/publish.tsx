@@ -42,7 +42,7 @@ export function Publish() {
         title="Publish"
         description="Drafts appear on the site the moment they're published. Publishing doesn't change the Underlay collection; that happens when what's published is pushed."
       />
-      <div className="grid gap-6 lg:grid-cols-[1fr_24rem]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <Card
           title="Drafts"
           description={
@@ -57,54 +57,56 @@ export function Publish() {
               Saved edits show up here until they're published.
             </Empty>
           ) : (
-            <table className={table}>
-              <thead>
-                <tr>
-                  <th className={th}>Record</th>
-                  <th className={th}>Change</th>
-                  <th className={th}>Saved</th>
-                  <th className={th} />
-                </tr>
-              </thead>
-              <tbody>
-                {o.drafts.map((d) => (
-                  <tr key={`${d.type}/${d.id}`} className={row}>
-                    <td className={td}>
-                      <Link
-                        className="font-medium text-slate-900 hover:text-brand"
-                        to={`/records/${d.type}/${encodeURIComponent(d.id)}`}
-                      >
-                        {d.label}
-                      </Link>
-                      <p className="mt-0.5 font-mono text-xs text-slate-400">
-                        {d.type}/{d.id}
-                      </p>
-                      {d.problems.length > 0 && (
-                        <p className="mt-1 text-xs text-red-700">
-                          {d.problems.length} problem(s) to fix
-                        </p>
-                      )}
-                    </td>
-                    <td className={td}>
-                      <DraftBadge kind={d.kind} />
-                    </td>
-                    <td className={`${td} whitespace-nowrap text-slate-600`}>
-                      {d.updatedBy}
-                      <p className="text-xs text-slate-400">{ago(d.updatedAt)}</p>
-                    </td>
-                    <td className={`${td} text-right`}>
-                      <button
-                        className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-700"
-                        title="Discard this draft"
-                        onClick={() => discard.mutate(d)}
-                      >
-                        <Trash2 className="size-4" />
-                      </button>
-                    </td>
+            <div className="overflow-x-auto">
+              <table className={table}>
+                <thead>
+                  <tr>
+                    <th className={th}>Record</th>
+                    <th className={th}>Change</th>
+                    <th className={th}>Saved</th>
+                    <th className={th} />
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {o.drafts.map((d) => (
+                    <tr key={`${d.type}/${d.id}`} className={row}>
+                      <td className={td}>
+                        <Link
+                          className="font-medium text-slate-900 hover:text-brand"
+                          to={`/records/${d.type}/${encodeURIComponent(d.id)}`}
+                        >
+                          {d.label}
+                        </Link>
+                        <p className="mt-0.5 font-mono text-xs text-slate-400">
+                          {d.type}/{d.id}
+                        </p>
+                        {d.problems.length > 0 && (
+                          <p className="mt-1 text-xs text-red-700">
+                            {d.problems.length} problem(s) to fix
+                          </p>
+                        )}
+                      </td>
+                      <td className={td}>
+                        <DraftBadge kind={d.kind} />
+                      </td>
+                      <td className={`${td} whitespace-nowrap text-slate-600`}>
+                        {d.updatedBy}
+                        <p className="text-xs text-slate-400">{ago(d.updatedAt)}</p>
+                      </td>
+                      <td className={`${td} text-right`}>
+                        <button
+                          className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-700"
+                          title="Discard this draft"
+                          onClick={() => discard.mutate(d)}
+                        >
+                          <Trash2 className="size-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </Card>
 
