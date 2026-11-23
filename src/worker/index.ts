@@ -20,6 +20,16 @@ import * as t from "./db/schema.ts";
 
 const app = new Hono<AppEnv>();
 
+/** Hosts the site used to answer on, which now send people to APP_URL. */
+const FORMER_HOSTS = ["dotpublic.knowledgefutures.org"];
+
+app.use("*", async (c, next) => {
+  const url = new URL(c.req.url);
+  if (FORMER_HOSTS.includes(url.hostname))
+    return c.redirect(`${c.env.APP_URL}${url.pathname}${url.search}`, 301);
+  await next();
+});
+
 app.use("*", async (c, next) => {
   c.set("user", null);
   await next();

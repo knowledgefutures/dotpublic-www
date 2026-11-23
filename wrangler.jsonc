@@ -43,7 +43,7 @@
   "triggers": { "crons": ["30 3 * * *"] },
 
   "vars": {
-    "APP_URL": "https://dotpublic.knowledgefutures.org",
+    "APP_URL": "https://dotpublic-www.kfutures.org",
     // Where search engines should index the site. Until dotpublic.org points here, this
     // host asks not to be indexed (robots.txt), so it doesn't compete with the live site.
     "CANONICAL_URL": "https://dotpublic.org",
@@ -58,5 +58,9 @@
   // Secrets (.dev.vars locally, `wrangler secret put` deployed):
   //   OIDC_CLIENT_SECRET, SESSION_SECRET, UNDERLAY_API_KEY
 
-  "routes": [{ "pattern": "dotpublic.knowledgefutures.org", "custom_domain": true }],
+  // dotpublic.knowledgefutures.org was the first host; it only redirects here now (index.ts).
+  "routes": [
+    { "pattern": "dotpublic-www.kfutures.org", "custom_domain": true },
+    { "pattern": "dotpublic.knowledgefutures.org", "custom_domain": true },
+  ],
 }
