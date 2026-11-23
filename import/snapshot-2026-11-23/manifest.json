@@ -1,0 +1,789 @@
+{
+  "base": "https://dotpublic.org",
+  "fetched": "2026-11-23T15:02:33Z",
+  "pages": {
+    "/": {
+      "final": "https://dotpublic.org/",
+      "type": "text/html",
+      "sha256": "5af1bfe1958ddcbf5b55e12cf13d754b475ec1d6f3d08e427bf699e1e120c227",
+      "bytes": 12983
+    },
+    "/accessibility-statement/": {
+      "final": "https://dotpublic.org/accessibility-statement/",
+      "type": "text/html",
+      "sha256": "222229d2db15d0d59d8b0af67040a2262df143da8c0d26a7bb91fef151fb4050",
+      "bytes": 9559
+    },
+    "/contact/": {
+      "final": "https://dotpublic.org/contact/",
+      "type": "text/html",
+      "sha256": "365259af337ee26e7e8bb89f32f998ff21875d500817079964edc6ff9010f7a7",
+      "bytes": 6986
+    },
+    "/es/": {
+      "final": "https://dotpublic.org/es/",
+      "type": "text/html",
+      "sha256": "aec8600769bd54f01f525f15066fb7a42bce099995e1a10a193a99fdb036d23a",
+      "bytes": 12030
+    },
+    "/es/accessibility-statement/": {
+      "final": "https://dotpublic.org/es/accessibility-statement/",
+      "type": "text/html",
+      "sha256": "c9b902ca2783f2352c2153ffa2f0c67e8a3a771dcfbd767cd4ff403640a84db2",
+      "bytes": 10132
+    },
+    "/es/contact/": {
+      "final": "https://dotpublic.org/es/contact/",
+      "type": "text/html",
+      "sha256": "91023b83cf2b48bfd8b41e2934edeedae3432a2d257bfb9b518761f7e455a8c6",
+      "bytes": 6701
+    },
+    "/es/funding/": {
+      "final": "https://dotpublic.org/es/funding/",
+      "type": "text/html",
+      "sha256": "1898424c5589de8928a767fae25ca2e255337911b6381dbdd9ad41bb3e76da5d",
+      "bytes": 14831
+    },
+    "/es/news/": {
+      "final": "https://dotpublic.org/es/news/",
+      "type": "text/html",
+      "sha256": "bab243c070c8227f83c742b8b55082fade6201bf949ba80c49a1db6503fe5e93",
+      "bytes": 12189
+    },
+    "/es/news/El-Mercado-No-Es-La-Plaza-Del-Puebla/": {
+      "final": "https://dotpublic.org/es/news/El-Mercado-No-Es-La-Plaza-Del-Puebla/",
+      "type": "text/html",
+      "sha256": "dd74d0a6822265721aa871c2709c052d9e30d4d2e0b07cb22a7d55ec982eac1a",
+      "bytes": 17566
+    },
+    "/es/news/voices/": {
+      "final": "https://dotpublic.org/es/news/voices/",
+      "type": "text/html",
+      "sha256": "65a94ec48ef905c254a5ad0c0a916b46c3a943d2f452fa8f76ba7ca6682ded2e",
+      "bytes": 12164
+    },
+    "/es/partners/": {
+      "final": "https://dotpublic.org/es/partners/",
+      "type": "text/html",
+      "sha256": "7a23d47d7d31501d654bd1f4b938d9738e0d221a22d26e157c70b527eba1dd0f",
+      "bytes": 13389
+    },
+    "/es/privacy-policy/": {
+      "final": "https://dotpublic.org/es/privacy-policy/",
+      "type": "text/html",
+      "sha256": "531f6a3ca72efd97be940d74eadb018fda4fd658fd353de5abc93ef81effc2cb",
+      "bytes": 10558
+    },
+    "/es/standards/": {
+      "final": "https://dotpublic.org/es/standards/",
+      "type": "text/html",
+      "sha256": "f7cf0aa7927235b6598e6c3d879f0776297abd71fc5ba6fbbdc2cc7d788e555c",
+      "bytes": 14413
+    },
+    "/es/standards/accessibility/": {
+      "final": "https://dotpublic.org/es/standards/accessibility/",
+      "type": "text/html",
+      "sha256": "e0e9f2fc4170ad40d541ec66ea9c73d4aa494c6f17bee7f86c5fb606bcef8574",
+      "bytes": 19073
+    },
+    "/es/standards/accountability/": {
+      "final": "https://dotpublic.org/es/standards/accountability/",
+      "type": "text/html",
+      "sha256": "4db99ec136e5ef37f510da87be6b6d195587526318a2a5d17a6b6470202cc1d2",
+      "bytes": 19443
+    },
+    "/es/standards/ai-and-automation-disclosure/": {
+      "final": "https://dotpublic.org/es/standards/ai-and-automation-disclosure/",
+      "type": "text/html",
+      "sha256": "2fcef5d6925d26f6241f4e9aed28a331218dc3bd3683dd51663c8abb24dd4e52",
+      "bytes": 22410
+    },
+    "/es/standards/interoperability/": {
+      "final": "https://dotpublic.org/es/standards/interoperability/",
+      "type": "text/html",
+      "sha256": "1e552e7727dda9fc9ef3b74e1ff9c0de1acc612b10aa18cba20324207b5c1a66",
+      "bytes": 20611
+    },
+    "/es/standards/privacy/": {
+      "final": "https://dotpublic.org/es/standards/privacy/",
+      "type": "text/html",
+      "sha256": "97d5cc467c89648f6f9979fc86625831eb09347615cf2a0e3541e3cf5c63d5d5",
+      "bytes": 20294
+    },
+    "/es/standards/provenance/": {
+      "final": "https://dotpublic.org/es/standards/provenance/",
+      "type": "text/html",
+      "sha256": "54dbb75227843d67079cc2f2d5861a03486b547e9ac1eaf7230b0aecd1f4446c",
+      "bytes": 19117
+    },
+    "/es/standards/responsibility-to-the-future/": {
+      "final": "https://dotpublic.org/es/standards/responsibility-to-the-future/",
+      "type": "text/html",
+      "sha256": "11a0fdc7a73b9ad0818cf2cfd6599cce35e75bf200e0eaba3e76c7476c254162",
+      "bytes": 19996
+    },
+    "/es/standards/security/": {
+      "final": "https://dotpublic.org/es/standards/security/",
+      "type": "text/html",
+      "sha256": "6b61769f41a6cf31e147794786a4487f19a9bf62e739a5a263b8bb490976d90c",
+      "bytes": 19244
+    },
+    "/es/standards/transparency/": {
+      "final": "https://dotpublic.org/es/standards/transparency/",
+      "type": "text/html",
+      "sha256": "9dd543cb216019fff030299952167dee5cc825026924415df946ca2c41220753",
+      "bytes": 19734
+    },
+    "/es/terms-of-use/": {
+      "final": "https://dotpublic.org/es/terms-of-use/",
+      "type": "text/html",
+      "sha256": "43bc200949344db52079da341703180d1646394ef484cfead43f4252016f782d",
+      "bytes": 12898
+    },
+    "/es/who-we-are/": {
+      "final": "https://dotpublic.org/es/who-we-are/",
+      "type": "text/html",
+      "sha256": "db025ba3fd8c4d6a5c1d657e03016b03579769b175778fa7f2d1606d32dfd44c",
+      "bytes": 12824
+    },
+    "/funding/": {
+      "final": "https://dotpublic.org/funding/",
+      "type": "text/html",
+      "sha256": "56286d1b3a46b169afe797458894a37e6b2a70c71bbc29996a5cccac5cde53f8",
+      "bytes": 12956
+    },
+    "/ga/": {
+      "final": "https://dotpublic.org/ga/",
+      "type": "text/html",
+      "sha256": "f2b29685bffe7c7dbcda85b1a3003d719fbd621110fb21002de8468d5b778de5",
+      "bytes": 13777
+    },
+    "/ga/accessibility-statement/": {
+      "final": "https://dotpublic.org/ga/accessibility-statement/",
+      "type": "text/html",
+      "sha256": "01b91e4c71e74371a9b306e3eabbcdebd47293546efb16bc14c282a9fabccf3a",
+      "bytes": 10328
+    },
+    "/ga/contact/": {
+      "final": "https://dotpublic.org/ga/contact/",
+      "type": "text/html",
+      "sha256": "d510ddf74b99dfa07d7e2bae5bff65201dc504a800283bcb4a5adde59c69082e",
+      "bytes": 6758
+    },
+    "/ga/funding/": {
+      "final": "https://dotpublic.org/ga/funding/",
+      "type": "text/html",
+      "sha256": "53c5436cbb2c870d620d419c8dfef0cb07b2bfd16a8a83ba00f842cffbc156d8",
+      "bytes": 16801
+    },
+    "/ga/news/": {
+      "final": "https://dotpublic.org/ga/news/",
+      "type": "text/html",
+      "sha256": "f1d4c5651743678ed8032aec8b68da75700e99b5dbad7a56f5c563b153c2952a",
+      "bytes": 17170
+    },
+    "/ga/news/2026-04-02-tcd-research-collaboration/": {
+      "final": "https://dotpublic.org/ga/news/2026-04-02-tcd-research-collaboration/",
+      "type": "text/html",
+      "sha256": "8fb78623518bf9d82e3d5e4d357e2eb370be5e1f65a8a7f51925523c5d58f707",
+      "bytes": 13720
+    },
+    "/ga/news/Knowledge-Futures-Symposium-june-2026/": {
+      "final": "https://dotpublic.org/ga/news/Knowledge-Futures-Symposium-june-2026/",
+      "type": "text/html",
+      "sha256": "ced0dc68b176d2d68342bb7525bc618868cbec874921c27a91bea566ca63c28a",
+      "bytes": 36260
+    },
+    "/ga/news/Oxford-internet-institute-speech-june_2026/": {
+      "final": "https://dotpublic.org/ga/news/Oxford-internet-institute-speech-june_2026/",
+      "type": "text/html",
+      "sha256": "d342c4c2b2bf3f4426cc36a434bda69fc31a7e08da27d2c131967810510dd4b2",
+      "bytes": 30592
+    },
+    "/ga/news/news/": {
+      "final": "https://dotpublic.org/ga/news/news/",
+      "type": "text/html",
+      "sha256": "ec99a02d4a09aa5c22389ba33408fc7a4c75b8fdf3feca9f2bfcf70e193fefdc",
+      "bytes": 12431
+    },
+    "/ga/news/the-marketplace-is-not-the-town-square/": {
+      "final": "https://dotpublic.org/ga/news/the-marketplace-is-not-the-town-square/",
+      "type": "text/html",
+      "sha256": "0862b2991b640e4f663acf83cac307816cbd0b995fd819da986b232efce816d0",
+      "bytes": 19635
+    },
+    "/ga/news/voices/": {
+      "final": "https://dotpublic.org/ga/news/voices/",
+      "type": "text/html",
+      "sha256": "a0bd944f28cb284b196e214c546b0f183840663e20c8ad7e5756905ddb996d5a",
+      "bytes": 15355
+    },
+    "/ga/partners/": {
+      "final": "https://dotpublic.org/ga/partners/",
+      "type": "text/html",
+      "sha256": "c907f5694dbdffd434baa044715cd1ff47a44fca9fb141a816f63f1a2db37368",
+      "bytes": 14987
+    },
+    "/ga/privacy-policy/": {
+      "final": "https://dotpublic.org/ga/privacy-policy/",
+      "type": "text/html",
+      "sha256": "b8f376c62257f45026fef4c26df2ac904f3a55a95630c74139b7f9fddf300d64",
+      "bytes": 11190
+    },
+    "/ga/standards/": {
+      "final": "https://dotpublic.org/ga/standards/",
+      "type": "text/html",
+      "sha256": "94920bcbec18e20790ee18bdb511d5410735cfb6bcd5cd2f751392a94cfa17c4",
+      "bytes": 16112
+    },
+    "/ga/standards/accessibility/": {
+      "final": "https://dotpublic.org/ga/standards/accessibility/",
+      "type": "text/html",
+      "sha256": "e923417fdf1565e49fbe5cabedde18482134e9b0135c21a08be39125b5f42e8f",
+      "bytes": 20500
+    },
+    "/ga/standards/accountability/": {
+      "final": "https://dotpublic.org/ga/standards/accountability/",
+      "type": "text/html",
+      "sha256": "a9a3a7ad7be591293c6a3be30c0608298a2ddac5bca798807f9eb2b0dd57f637",
+      "bytes": 19787
+    },
+    "/ga/standards/ai-and-automation-disclosure/": {
+      "final": "https://dotpublic.org/ga/standards/ai-and-automation-disclosure/",
+      "type": "text/html",
+      "sha256": "74dc437ad95975ae77f3aaad09ee1f90aa2ab588bf274b4eefea7dc8db5cd696",
+      "bytes": 23313
+    },
+    "/ga/standards/interoperability/": {
+      "final": "https://dotpublic.org/ga/standards/interoperability/",
+      "type": "text/html",
+      "sha256": "493275876115c6f958b1cf0e734c2db0dce83cce7251722bf3291ae1a6b0528a",
+      "bytes": 18204
+    },
+    "/ga/standards/privacy/": {
+      "final": "https://dotpublic.org/ga/standards/privacy/",
+      "type": "text/html",
+      "sha256": "d4712466e5cb786399e3a6eb20f7de66d8229d98c4f493b74660bb5cb3a2ec1f",
+      "bytes": 21377
+    },
+    "/ga/standards/provenance/": {
+      "final": "https://dotpublic.org/ga/standards/provenance/",
+      "type": "text/html",
+      "sha256": "1f9f8125a6fa328ec4f5f3434a8d6dcbdf2ec1ca1a04f967d7ca36f8548db6a9",
+      "bytes": 20373
+    },
+    "/ga/standards/responsibility-to-the-future/": {
+      "final": "https://dotpublic.org/ga/standards/responsibility-to-the-future/",
+      "type": "text/html",
+      "sha256": "563d18b4d075a404cc01220b0441948b21d7051fb56ab54d8942261e8199612f",
+      "bytes": 21038
+    },
+    "/ga/standards/security/": {
+      "final": "https://dotpublic.org/ga/standards/security/",
+      "type": "text/html",
+      "sha256": "196df14b52ded4a179bbe973bab615e8e0f1e3dd7757664bc18613f76ea97adb",
+      "bytes": 20415
+    },
+    "/ga/standards/transparency/": {
+      "final": "https://dotpublic.org/ga/standards/transparency/",
+      "type": "text/html",
+      "sha256": "08913d5ed08dba97af98f0dfce55161b567a11c9c1b6f35cf0fa7ef0793e7752",
+      "bytes": 21028
+    },
+    "/ga/terms-of-use/": {
+      "final": "https://dotpublic.org/ga/terms-of-use/",
+      "type": "text/html",
+      "sha256": "3f5005a6918b07c66c53028f7b79976679797a0ae24bcb52ff5a129c443a3b38",
+      "bytes": 13202
+    },
+    "/ga/who-we-are/": {
+      "final": "https://dotpublic.org/ga/who-we-are/",
+      "type": "text/html",
+      "sha256": "5ab025aefbfd80a9166d508c84dee9ce29e03b04be7abb2de6ce3835e96b6b36",
+      "bytes": 14543
+    },
+    "/gender-equality-plan/": {
+      "final": "https://dotpublic.org/gender-equality-plan/",
+      "type": "text/html",
+      "sha256": "4d676d779d59e92e12cb27bd06312dd3625ee54e72f0a7e4d54e3885e6662e05",
+      "bytes": 12149
+    },
+    "/media/": {
+      "final": "https://dotpublic.org/media/",
+      "type": "text/html",
+      "sha256": "ecfec985eaccb5f0875b51ecd1f22014bb52a32ffac014fe2aea086803298b89",
+      "bytes": 8275
+    },
+    "/modern-slavery/": {
+      "final": "https://dotpublic.org/modern-slavery/",
+      "type": "text/html",
+      "sha256": "44301b8cc137b38c7a5e23a6a49bb67e2048b28d19b2489bdefa7f1ea090b839",
+      "bytes": 8983
+    },
+    "/news/": {
+      "final": "https://dotpublic.org/news/",
+      "type": "text/html",
+      "sha256": "028c28710699335b392400d016c82ab20281ebc5818034841059eac6a036a1d2",
+      "bytes": 18099
+    },
+    "/news/2026-04-02-tcd-research-collaboration/": {
+      "final": "https://dotpublic.org/news/2026-04-02-tcd-research-collaboration/",
+      "type": "text/html",
+      "sha256": "e8354227327423c09123af64ee7bd021a9393051ca4cd1134b6d7681642e7027",
+      "bytes": 13909
+    },
+    "/news/Knowledge-Futures-Symposium-june-2026/": {
+      "final": "https://dotpublic.org/news/Knowledge-Futures-Symposium-june-2026/",
+      "type": "text/html",
+      "sha256": "991c325afb308fa6be95a21655030fc97abcea03477bd10f36e0a9faad53e03d",
+      "bytes": 32519
+    },
+    "/news/Oxford-internet-institute-speech-june_2026/": {
+      "final": "https://dotpublic.org/news/Oxford-internet-institute-speech-june_2026/",
+      "type": "text/html",
+      "sha256": "16a740b21c1b444433e852ae4c3500e1503283d304fb77d52b550e808c0c3a9a",
+      "bytes": 27949
+    },
+    "/news/icann-announcement/": {
+      "final": "https://dotpublic.org/news/icann-announcement/",
+      "type": "text/html",
+      "sha256": "6da5ec7274f834988b4782c4368a6288d10ec147d82c2cc38b6876c6c98f848f",
+      "bytes": 12818
+    },
+    "/news/news/": {
+      "final": "https://dotpublic.org/news/news/",
+      "type": "text/html",
+      "sha256": "cc541619552943feb287dfd4175b97252aa3ee8d08bef4a2ae55622c625f27db",
+      "bytes": 13624
+    },
+    "/news/the-marketplace-is-not-the-town-square/": {
+      "final": "https://dotpublic.org/news/the-marketplace-is-not-the-town-square/",
+      "type": "text/html",
+      "sha256": "a73d9b6ae48abb712bf883b9dc93892d9e94964c3d3c29ef0ae784aa84360300",
+      "bytes": 18482
+    },
+    "/news/voices/": {
+      "final": "https://dotpublic.org/news/voices/",
+      "type": "text/html",
+      "sha256": "0225aff4e93b0162290ddf975d9b488c1783fff40de69b897e74b17205d8a2aa",
+      "bytes": 14911
+    },
+    "/partners/": {
+      "final": "https://dotpublic.org/partners/",
+      "type": "text/html",
+      "sha256": "7e97f7e296df593d4194fd426c3c2bb260aedbe139428aab40d2a93df8161d82",
+      "bytes": 17216
+    },
+    "/people/": {
+      "final": "https://dotpublic.org/people/",
+      "type": "text/html",
+      "sha256": "9c8e2cc2cfd421833e0b15ffdb8b256062df30680a2d3783ca37a96b28cc4070",
+      "bytes": 43107
+    },
+    "/policies/": {
+      "final": "https://dotpublic.org/policies/",
+      "type": "text/html",
+      "sha256": "e365ca0b4141286fe08cbe56ff9623aabda3d18fccc801684edd1784b115faee",
+      "bytes": 6752
+    },
+    "/privacy-policy/": {
+      "final": "https://dotpublic.org/privacy-policy/",
+      "type": "text/html",
+      "sha256": "5a5a3ea3cc47a0ceae25fe09213fb81f019a9d4da628cabe6b65f6a94ab5d9bb",
+      "bytes": 10088
+    },
+    "/safeguarding/": {
+      "final": "https://dotpublic.org/safeguarding/",
+      "type": "text/html",
+      "sha256": "1b1a0b9217e02d81ac825f2f7ec020c67ef7a0ec350f4b5bf69ab60ced15c11d",
+      "bytes": 9125
+    },
+    "/standards/": {
+      "final": "https://dotpublic.org/standards/",
+      "type": "text/html",
+      "sha256": "0eba3e7eb72f990f939f659afcd2948ab34ff0a04bf757e8e046fcac91390d28",
+      "bytes": 13842
+    },
+    "/standards/accessibility/": {
+      "final": "https://dotpublic.org/standards/accessibility/",
+      "type": "text/html",
+      "sha256": "5e915a9572a31e1785524e003c36914773f52916d08d8007da2d976d6f545db9",
+      "bytes": 19614
+    },
+    "/standards/accountability/": {
+      "final": "https://dotpublic.org/standards/accountability/",
+      "type": "text/html",
+      "sha256": "aef087dfbd4e244a465cdedb67dbeeaa0bd55c4b8e209cda5f8020a2ed52fd59",
+      "bytes": 21365
+    },
+    "/standards/ai-and-automation-disclosure/": {
+      "final": "https://dotpublic.org/standards/ai-and-automation-disclosure/",
+      "type": "text/html",
+      "sha256": "e4f55227bfb6ef39abde838afe5c16118f17730a8ba4b2aac5e411ff51561928",
+      "bytes": 22369
+    },
+    "/standards/interoperability/": {
+      "final": "https://dotpublic.org/standards/interoperability/",
+      "type": "text/html",
+      "sha256": "13aa47c5306dd613b52e3b0d0a878924417f39f2a82824d8a17f1856bfa38891",
+      "bytes": 20590
+    },
+    "/standards/privacy/": {
+      "final": "https://dotpublic.org/standards/privacy/",
+      "type": "text/html",
+      "sha256": "2ccfc6ec7162781e6928cf0cfbfa752d6ffe8cfd754c52e4b52ba6fdeebf5550",
+      "bytes": 19266
+    },
+    "/standards/provenance/": {
+      "final": "https://dotpublic.org/standards/provenance/",
+      "type": "text/html",
+      "sha256": "89b9c0eba90556bdad1f0f70e864a76e08f4757681be199970cfcd2af30528a7",
+      "bytes": 19888
+    },
+    "/standards/responsibility-to-the-future/": {
+      "final": "https://dotpublic.org/standards/responsibility-to-the-future/",
+      "type": "text/html",
+      "sha256": "008edd33cb741780ebf55608930b670dd0a17e203e06aee01b375e462a369da5",
+      "bytes": 22697
+    },
+    "/standards/security/": {
+      "final": "https://dotpublic.org/standards/security/",
+      "type": "text/html",
+      "sha256": "b0ebc6be90cad77da6d9739dee88c383486fa041590bde2854346b63b4e74da8",
+      "bytes": 19671
+    },
+    "/standards/transparency/": {
+      "final": "https://dotpublic.org/standards/transparency/",
+      "type": "text/html",
+      "sha256": "50da0a5ef0e0c62fef3c7be190a3c251ca35402c8e77f32166a269b73b2d346d",
+      "bytes": 18021
+    },
+    "/standards/universality/": {
+      "final": "https://dotpublic.org/standards/universality/",
+      "type": "text/html",
+      "sha256": "8a33c78b169787a0d6496f96f917edcfc4203df19a8a02e6c247e914de76e4db",
+      "bytes": 17599
+    },
+    "/terms-of-use/": {
+      "final": "https://dotpublic.org/terms-of-use/",
+      "type": "text/html",
+      "sha256": "6f9007ca6f86daf710b68f13625f1e9ddc40028ad1d82353a6fdb05a5191596e",
+      "bytes": 13313
+    },
+    "/who-we-are/": {
+      "final": "https://dotpublic.org/who-we-are/",
+      "type": "text/html",
+      "sha256": "4ca0f6065abf6c424d537f9a75ff997cb4f90ef8a6e18bb796f915737a7eb271",
+      "bytes": 14862
+    }
+  },
+  "assets": {
+    "/assets/js/nav.js": {
+      "final": "https://dotpublic.org/assets/js/nav.js",
+      "type": "application/javascript",
+      "sha256": "06614f4a94d37fd6462810e6d94a192a6ce5fb2a1ce0439f73964446f44612f2",
+      "bytes": 757
+    },
+    "/assets/js/view-toggle.js": {
+      "final": "https://dotpublic.org/assets/js/view-toggle.js",
+      "type": "application/javascript",
+      "sha256": "0455e5b2d66129dc5afe9d291f938d466181010e30b7c2c76d111b22de8ba918",
+      "bytes": 1032
+    },
+    "/assets/main.css": {
+      "final": "https://dotpublic.org/assets/main.css",
+      "type": "text/css",
+      "sha256": "9c197c71a51746791e5a8b7f8dd8dee7441b901375d8d747f3bac2a8af305572",
+      "bytes": 41574
+    },
+    "/fonts/Atkinson-Hyperlegible-Bold-102.woff": {
+      "final": "https://dotpublic.org/fonts/Atkinson-Hyperlegible-Bold-102.woff",
+      "type": "font/woff",
+      "sha256": "f0de8ccb0af6e50fd1b51d50d5032c6824adc0f1b435345919fca1d9b72b3623",
+      "bytes": 23780
+    },
+    "/fonts/Atkinson-Hyperlegible-Bold-102a.woff2": {
+      "final": "https://dotpublic.org/fonts/Atkinson-Hyperlegible-Bold-102a.woff2",
+      "type": "font/woff2",
+      "sha256": "f0189dcb9f4456516ada7718793bf6da0f3371f4963c1b454108d8d571bfcac6",
+      "bytes": 16484
+    },
+    "/fonts/Atkinson-Hyperlegible-BoldItalic-102.woff": {
+      "final": "https://dotpublic.org/fonts/Atkinson-Hyperlegible-BoldItalic-102.woff",
+      "type": "font/woff",
+      "sha256": "2f7573ee9c4e012c946bfb6a51226965b454716a20f2872141efc80d503b0bc7",
+      "bytes": 25224
+    },
+    "/fonts/Atkinson-Hyperlegible-BoldItalic-102a.woff2": {
+      "final": "https://dotpublic.org/fonts/Atkinson-Hyperlegible-BoldItalic-102a.woff2",
+      "type": "font/woff2",
+      "sha256": "ca273b7587f06a71755eba436922d7562c5ce06f001d3d634a7f840ce33d2222",
+      "bytes": 18068
+    },
+    "/fonts/Atkinson-Hyperlegible-Italic-102.woff": {
+      "final": "https://dotpublic.org/fonts/Atkinson-Hyperlegible-Italic-102.woff",
+      "type": "font/woff",
+      "sha256": "a4866fde6907ada5bbff76a0691544240dd13fe281e98c2518272e4adbb24536",
+      "bytes": 24584
+    },
+    "/fonts/Atkinson-Hyperlegible-Italic-102a.woff2": {
+      "final": "https://dotpublic.org/fonts/Atkinson-Hyperlegible-Italic-102a.woff2",
+      "type": "font/woff2",
+      "sha256": "a62205aefb966d649726036b1f36b072e6afb16bbca369571840f204198b1cf7",
+      "bytes": 17712
+    },
+    "/fonts/Atkinson-Hyperlegible-Regular-102.woff": {
+      "final": "https://dotpublic.org/fonts/Atkinson-Hyperlegible-Regular-102.woff",
+      "type": "font/woff",
+      "sha256": "b51d2e16226a56e304ab9ba67d22f504afc5bdceab1caefe386063a26ee4bc0b",
+      "bytes": 22792
+    },
+    "/fonts/Atkinson-Hyperlegible-Regular-102a.woff2": {
+      "final": "https://dotpublic.org/fonts/Atkinson-Hyperlegible-Regular-102a.woff2",
+      "type": "font/woff2",
+      "sha256": "efe52c57e66bde8efe30b470df6de20455c4f6523c0746fe6c8363dba663a923",
+      "bytes": 15884
+    },
+    "/fonts/InterVariable.woff2": {
+      "final": "https://dotpublic.org/fonts/InterVariable.woff2",
+      "type": "font/woff2",
+      "sha256": "693b77d4f32ee9b8bfc995589b5fad5e99adf2832738661f5402f9978429a8e3",
+      "bytes": 352240
+    },
+    "/img/close-nav.svg": {
+      "final": "https://dotpublic.org/img/close-nav.svg",
+      "type": "image/svg+xml",
+      "sha256": "d467b3a5798e95a89c1fa2619685207cba0bc677a4d461ec342f3576d35926c6",
+      "bytes": 1194
+    },
+    "/img/logo-adapt.png": {
+      "final": "https://dotpublic.org/img/logo-adapt.png",
+      "type": "image/png",
+      "sha256": "238490d01422aefeaf45b8697c207d937358d5c2e16d02c505b745510f612ac9",
+      "bytes": 32621
+    },
+    "/img/logo-sense-about-science.png": {
+      "final": "https://dotpublic.org/img/logo-sense-about-science.png",
+      "type": "image/png",
+      "sha256": "ea5aafa01ee8f78edc96744f7213b83cf76d90c5878bbc7771a2da9717d79635",
+      "bytes": 35338
+    },
+    "/img/logo-trinity-dublin-blue.png": {
+      "final": "https://dotpublic.org/img/logo-trinity-dublin-blue.png",
+      "type": "image/png",
+      "sha256": "47e2c580b63287eb5d4e5f7ac1bad3541c956b0ada521dcc3b76670cf64292f4",
+      "bytes": 264007
+    },
+    "/img/logo.svg": {
+      "final": "https://dotpublic.org/img/logo.svg",
+      "type": "image/svg+xml",
+      "sha256": "8a4f48e62a2b7e919225e2bc15a9c279b8169184bc8025c561dbb0f5cb54d659",
+      "bytes": 3666
+    },
+    "/img/open-nav.svg": {
+      "final": "https://dotpublic.org/img/open-nav.svg",
+      "type": "image/svg+xml",
+      "sha256": "ede051da02180dec7919c006ce716628f947eb26ebe4e5590ad3fe09b6f46acd",
+      "bytes": 1194
+    },
+    "/img/people/cory-doctorow.png": {
+      "final": "https://dotpublic.org/img/people/cory-doctorow.png",
+      "type": "image/png",
+      "sha256": "8f4abcf2fd4614564e7d3f0f21e7c63090d5ce8f6bdb03931a68e7d8c69eebe9",
+      "bytes": 125419
+    },
+    "/img/people/dirk-willem-van-gulik.png": {
+      "final": "https://dotpublic.org/img/people/dirk-willem-van-gulik.png",
+      "type": "image/png",
+      "sha256": "54ae2ced82a02483c17db1dc87d4c06a821c2f2c380916d6aef156feff2056f9",
+      "bytes": 52568
+    },
+    "/img/people/gabriel-stein.png": {
+      "final": "https://dotpublic.org/img/people/gabriel-stein.png",
+      "type": "image/png",
+      "sha256": "c5917c85531c86713fe9d6df3513ac8707cbad470dda8e8685125cb79c1b245d",
+      "bytes": 74827
+    },
+    "/img/people/ian-betteridge.png": {
+      "final": "https://dotpublic.org/img/people/ian-betteridge.png",
+      "type": "image/png",
+      "sha256": "6435f66062e44996adcc54fdded9f738af50c434aa89d6dc36cfbb2b80d6c539",
+      "bytes": 88535
+    },
+    "/img/people/jake-berger.png": {
+      "final": "https://dotpublic.org/img/people/jake-berger.png",
+      "type": "image/png",
+      "sha256": "4099f7c5fabcb698c958bc2cdeef2950eaacff52b8128468b6fac372b30cc349",
+      "bytes": 1083270
+    },
+    "/img/people/jeff-freeland-nelson.png": {
+      "final": "https://dotpublic.org/img/people/jeff-freeland-nelson.png",
+      "type": "image/png",
+      "sha256": "ae6a27b4ea38bea4db02f59a77c1627e5198c9476a7565b0161703e28ef59681",
+      "bytes": 543492
+    },
+    "/img/people/jens-finkhauser.png": {
+      "final": "https://dotpublic.org/img/people/jens-finkhauser.png",
+      "type": "image/png",
+      "sha256": "6e8b400d2428ad266f5e26bd74332408926de74513c38f3a77d51e8623869146",
+      "bytes": 38614
+    },
+    "/img/people/jude-robinson.png": {
+      "final": "https://dotpublic.org/img/people/jude-robinson.png",
+      "type": "image/png",
+      "sha256": "826eba50db2d7491a2c204a974e5232309d2b0af29acfa55e3bec639a8287925",
+      "bytes": 32517
+    },
+    "/img/people/kate-crawford.png": {
+      "final": "https://dotpublic.org/img/people/kate-crawford.png",
+      "type": "image/png",
+      "sha256": "8316406e139e6e1123dbb06f1e140f40eef726822f8e1cc7de9f8abb429c7d34",
+      "bytes": 28007
+    },
+    "/img/people/laura-melissa-williams.png": {
+      "final": "https://dotpublic.org/img/people/laura-melissa-williams.png",
+      "type": "image/png",
+      "sha256": "93fcbca4a703c8ebc55eb85c887a52a6e7d3a580a8e7ae417f9c85fa85074eaf",
+      "bytes": 235137
+    },
+    "/img/people/martin-eve.png": {
+      "final": "https://dotpublic.org/img/people/martin-eve.png",
+      "type": "image/png",
+      "sha256": "8ebdf2f097d0337a08cf6b33bf8c47f520e392f2327e2043073cbaf5e7aefedf",
+      "bytes": 416024
+    },
+    "/img/people/matt-locke.png": {
+      "final": "https://dotpublic.org/img/people/matt-locke.png",
+      "type": "image/png",
+      "sha256": "4a8c367dfec656b46495f8cab20016bb1b57327e747141ffe4e2478bd577c9c4",
+      "bytes": 94019
+    },
+    "/img/people/meredith-broussard.png": {
+      "final": "https://dotpublic.org/img/people/meredith-broussard.png",
+      "type": "image/png",
+      "sha256": "8e9cb2330f28c843c3cf88ddd516ff84fc6d45103bec731214ecdab2d31e7ab7",
+      "bytes": 41716
+    },
+    "/img/people/michael-quirke.png": {
+      "final": "https://dotpublic.org/img/people/michael-quirke.png",
+      "type": "image/png",
+      "sha256": "8818792521f5c7f791ff2d4ea83c854c5a547670a93ac269113e99cd10a97139",
+      "bytes": 32039
+    },
+    "/img/people/michele-coleman-mayes.png": {
+      "final": "https://dotpublic.org/img/people/michele-coleman-mayes.png",
+      "type": "image/png",
+      "sha256": "1566b08ebaf3bd8b9644ddcb062ce02bf737b753cb087ea138b61ead844b3dea",
+      "bytes": 297286
+    },
+    "/img/people/paula-le-dieu.png": {
+      "final": "https://dotpublic.org/img/people/paula-le-dieu.png",
+      "type": "image/png",
+      "sha256": "62405d0d9e4dbe99f007687b59659d4cf5198eaf5c09baa33d5972ae08fc42f6",
+      "bytes": 40037
+    },
+    "/img/people/richard-northover.png": {
+      "final": "https://dotpublic.org/img/people/richard-northover.png",
+      "type": "image/png",
+      "sha256": "1137e37161248133adeec5aa366b59ece7ceda1ce5bad179283a4d31bd25923f",
+      "bytes": 38907
+    },
+    "/img/people/robert-leedham.jpg": {
+      "final": "https://dotpublic.org/img/people/robert-leedham.jpg",
+      "type": "image/jpeg",
+      "sha256": "07185f64d9cfda61f99dd7efaf8102c13108c75980dffff7b0e139c60f53b9f2",
+      "bytes": 190416
+    },
+    "/img/people/sarah-t-gold.png": {
+      "final": "https://dotpublic.org/img/people/sarah-t-gold.png",
+      "type": "image/png",
+      "sha256": "b879736061afb7c8e7905332558913e2da424c659afcb0bf0d106c2577e55340",
+      "bytes": 265554
+    },
+    "/img/people/seb-bacon.png": {
+      "final": "https://dotpublic.org/img/people/seb-bacon.png",
+      "type": "image/png",
+      "sha256": "76a588dd2082d0b489076c03dfc8c6cea987a18d9175b3e153ade47afccd0765",
+      "bytes": 40309
+    },
+    "/img/people/stefan-magdalinski.png": {
+      "final": "https://dotpublic.org/img/people/stefan-magdalinski.png",
+      "type": "image/png",
+      "sha256": "74248170626052406ba827dd132d589a7c3ab062ec22dcdd1c5322a45f9dd336",
+      "bytes": 33856
+    },
+    "/img/people/tony-ageh.png": {
+      "final": "https://dotpublic.org/img/people/tony-ageh.png",
+      "type": "image/png",
+      "sha256": "084612ba09806e116adb3341960e4d8eb3d6e6b38bb80df3a85fa5e5ef436a3d",
+      "bytes": 596375
+    },
+    "/img/people/tony-curzon-price.jpg": {
+      "final": "https://dotpublic.org/img/people/tony-curzon-price.jpg",
+      "type": "image/jpeg",
+      "sha256": "b9a7952d09fcbc4b8efe5d00a183d919de80e9413ced289c3a615255cc14ff47",
+      "bytes": 20946
+    },
+    "/img/people/tony-curzon-price.png": {
+      "final": "https://dotpublic.org/img/people/tony-curzon-price.png",
+      "type": "image/png",
+      "sha256": "15dcb2eb3a1121192ead1eab73312a1f945df051150b4f4400277ca97e045d04",
+      "bytes": 277101
+    },
+    "/img/people/tracey-brown.png": {
+      "final": "https://dotpublic.org/img/people/tracey-brown.png",
+      "type": "image/png",
+      "sha256": "aed45b8e46a71b8d03c566cafe0824111a427df21d98a9d42bdd787765c904d0",
+      "bytes": 298150
+    },
+    "/img/people/william-perrin.png": {
+      "final": "https://dotpublic.org/img/people/william-perrin.png",
+      "type": "image/png",
+      "sha256": "b050c1f91f11e5b3204e864636181567ed114e4d1eeddfaea18d256937472325",
+      "bytes": 31959
+    },
+    "/img/people/zelda-rhiando.png": {
+      "final": "https://dotpublic.org/img/people/zelda-rhiando.png",
+      "type": "image/png",
+      "sha256": "2e66e159a8cc769d128ac3b6475e0e04b93390ae61cf4fb5dd966d9d5aeaf2cc",
+      "bytes": 129389
+    },
+    "/img/people/zillah-watson.png": {
+      "final": "https://dotpublic.org/img/people/zillah-watson.png",
+      "type": "image/png",
+      "sha256": "2365784274e3be2c888c8faeb6ab692d9030c7e09d86cb6a8810325a2758ff2d",
+      "bytes": 2087790
+    },
+    "/media/feed.xml": {
+      "final": "https://dotpublic.org/media/feed.xml",
+      "type": "text/xml",
+      "sha256": "376daaad39d229f05afc6f8e4a49372f32b71f6e2663216777c2acc84625abb0",
+      "bytes": 511
+    },
+    "/news/feed.xml": {
+      "final": "https://dotpublic.org/news/feed.xml",
+      "type": "text/xml",
+      "sha256": "93f0989d5be8841489a9a18cff36eaacea22f3d04f5666dfa6188e8f4085d9b6",
+      "bytes": 3346
+    }
+  },
+  "errors": {
+    "/404.html/": 404,
+    "/es/gender_equality-plan/": 404,
+    "/es/media/": 404,
+    "/es/modern-slavery/": 404,
+    "/es/policies/": 404,
+    "/es/safeguarding/": 404,
+    "/es/standards/universality/": 404,
+    "/ga/gender_equality-plan/": 404,
+    "/ga/media/": 404,
+    "/ga/modern-slavery/": 404,
+    "/ga/news/2026-04-02-icann-announcement/": 404,
+    "/ga/policies/": 404,
+    "/ga/safeguarding/": 404,
+    "/ga/standards/universality/": 404,
+    "/img/logo.png": 404,
+    "/robots.txt": 404,
+    "/sitemap.xml": 404
+  }
+}
