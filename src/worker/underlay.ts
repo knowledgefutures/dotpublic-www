@@ -126,7 +126,8 @@ export function underlay(env: Env) {
 
     /**
      * One delta push: open a session against `base`, upload, commit. Files the commit asks
-     * for come from `file(hash)`.
+     * for come from `file(hash)`, uploaded with their media type: Underlay keeps the type a
+     * file first arrives with, and serves it as that.
      */
     async push(p: {
       base: string;
@@ -135,7 +136,7 @@ export function underlay(env: Env) {
       schemas?: Record<string, unknown> | undefined;
       records: RawRecord[];
       deletes: { type: string; id: string }[];
-      file: (hash: string) => Promise<ArrayBuffer | null>;
+      file: (hash: string) => Promise<{ bytes: ArrayBuffer; type?: string } | null>;
     }): Promise<CommitResult> {
       const open = await json<{
         session_id: string;
@@ -198,10 +199,15 @@ export function underlay(env: Env) {
           if (status !== 422 || !needed.length)
             throw new UnderlayError(`commit: ${status} ${body.error ?? ""}`, status, body);
           for (const hash of needed) {
-            const bytes = await p.file(hash);
-            if (!bytes)
+            const file = await p.file(hash);
+            if (!file)
               throw new UnderlayError(`file ${hash} is needed and not held here`, 422, body);
-            await json("PUT", `/files/${hash}`, bytes, "application/octet-stream");
+            await json(
+              "PUT",
+              `/files/${hash}`,
+              file.bytes,
+              file.type || "application/octet-stream",
+            );
           }
         }
         throw new UnderlayError("commit: files still missing after three uploads", 422, null);

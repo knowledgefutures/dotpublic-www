@@ -229,6 +229,14 @@ export async function push(
           .join("\n")
       : "Content model update");
 
+  // A file's media type, from the Asset that holds it.
+  const mediaTypes = new Map<string, string>();
+  for (const p of waiting) {
+    const ref = (p.data?.file as { $file?: string } | undefined)?.$file;
+    if (p.type === "Asset" && ref && typeof p.data?.mediaType === "string")
+      mediaTypes.set(ref.replace(/^sha256:/, ""), p.data.mediaType);
+  }
+
   const result = await underlay(env).push({
     base: head.semver,
     message,
@@ -236,7 +244,14 @@ export async function push(
     schemas: schemasChanged ? (codeSchemas as Record<string, unknown>) : undefined,
     records: waiting.filter((p) => p.data).map((p) => ({ type: p.type, id: p.id, data: p.data! })),
     deletes: waiting.filter((p) => !p.data).map((p) => ({ type: p.type, id: p.id })),
-    file: async (hash) => (await env.FILES.get(`files/${hash}`))?.arrayBuffer() ?? null,
+    file: async (hash) => {
+      const obj = await env.FILES.get(`files/${hash}`);
+      if (!obj) return null;
+      return {
+        bytes: await obj.arrayBuffer(),
+        type: mediaTypes.get(hash) ?? obj.httpMetadata?.contentType,
+      };
+    },
   });
 
   const upserts = await Promise.all(
