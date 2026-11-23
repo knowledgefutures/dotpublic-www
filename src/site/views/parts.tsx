@@ -235,7 +235,7 @@ export function NewsCards(p: {
     .news(p.locale, p.category)
     .filter((n) => n.path !== p.exclude)
     .slice(0, 3);
-  const all = withLocale(p.locale, "/news/");
+  const all = site.href(withLocale(p.locale, "/news/"));
   return (
     <div class="sidebar-news">
       {p.heading !== false && (

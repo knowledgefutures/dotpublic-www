@@ -123,6 +123,21 @@ const document = (required: string[], properties: Record<string, unknown>) => ({
   additionalProperties: false,
 });
 
+/** An organisation as a standard lists it. */
+const organisationEntry = {
+  type: "object",
+  required: ["organization"],
+  properties: {
+    organization: ref("Organization"),
+    label: {
+      ...markdown,
+      description: "How the entry reads when it's more than the name, e.g. 'X and its Y project'",
+    },
+    descriptor: { ...text, description: "Overrides Organization.descriptor here" },
+  },
+  additionalProperties: false,
+};
+
 const fileRef = {
   type: "object",
   required: ["$file"],
@@ -192,20 +207,30 @@ export const schemas = {
     requirements: { type: "array", items: markdown },
     instrumentsHeading: text,
     instruments: { type: "array", items: ref("Instrument") },
-    organisationsHeading: text,
-    organisations: {
+    instrumentGroups: {
       type: "array",
+      description: "Further lists of laws and standards, each under its own subheading",
       items: {
         type: "object",
-        required: ["organization"],
+        required: ["heading", "instruments"],
         properties: {
-          organization: ref("Organization"),
-          label: {
-            ...markdown,
-            description:
-              "How the entry reads when it's more than the name, e.g. 'X and its Y project'",
-          },
-          descriptor: { ...text, description: "Overrides Organization.descriptor here" },
+          heading: nonEmpty,
+          instruments: { type: "array", items: ref("Instrument") },
+        },
+        additionalProperties: false,
+      },
+    },
+    organisationsHeading: text,
+    organisations: { type: "array", items: organisationEntry },
+    organisationGroups: {
+      type: "array",
+      description: "Further lists of organisations, each under its own subheading",
+      items: {
+        type: "object",
+        required: ["heading", "organisations"],
+        properties: {
+          heading: nonEmpty,
+          organisations: { type: "array", items: organisationEntry },
         },
         additionalProperties: false,
       },

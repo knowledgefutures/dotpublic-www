@@ -47,6 +47,8 @@ const H1 =
   "font-sans text-[1.6rem] leading-snug font-semibold tracking-tight text-cerulean placeholder:text-slate-300";
 const H2 =
   "font-sans text-[1.3rem] leading-snug font-bold text-cerulean placeholder:text-slate-300";
+const H3 =
+  "font-sans text-[1.1rem] leading-snug font-bold text-cerulean placeholder:text-slate-300";
 const BLOCK_LABEL = "mb-2 font-sans text-xs font-semibold tracking-wide text-slate-400 uppercase";
 
 /** The English a translation is made from, shown above the text being translated. */
@@ -471,53 +473,19 @@ export function StandardBody(p: {
           aria-label="Laws and standards heading"
           onChange={(v) => set("instrumentsHeading", v)}
         />
-        <Sortable
-          items={cited}
-          keyOf={(id) => id}
-          onReorder={(v) => set("instruments", v)}
-          className="mt-3 divide-y divide-slate-100 rounded-lg border border-slate-200 font-sans"
-          render={(id, i, handle) => {
-            const it = instruments.byId.get(id)?.data;
-            return (
-              <div className="flex items-center gap-2 px-2 py-1.5">
-                {handle}
-                <div className="min-w-0 flex-1 text-sm">
-                  <span className="font-medium text-slate-900">{it?.issuer ?? id}</span>
-                  {it && <span className="text-slate-600"> | {it.title}</span>}
-                  {it?.note && <span className="text-slate-400"> ({it.note})</span>}
-                </div>
-                <Link
-                  to={`/records/Instrument/${encodeURIComponent(id)}`}
-                  className="inline-flex size-7 items-center justify-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                  title="Edit it (for every standard that cites it)"
-                  aria-label="Edit it"
-                >
-                  <Pencil className="size-3.5" />
-                </Link>
-                <RemoveButton
-                  label="Take off this list"
-                  onClick={() =>
-                    set(
-                      "instruments",
-                      cited.filter((_, j) => j !== i),
-                    )
-                  }
-                />
-              </div>
-            );
-          }}
+        <InstrumentList
+          ids={cited}
+          byId={instruments.byId}
+          onChange={(v) => set("instruments", v)}
         />
-        <div className="mt-1.5 flex items-center gap-3 font-sans">
-          <RecordPicker
-            type="Instrument"
-            addLabel="Add law or standard"
-            exclude={cited}
-            onChange={(id) => id && set("instruments", [...cited, id])}
-          />
-          <Link to="/records/Instrument/new" className="text-xs text-slate-500 hover:text-brand">
-            Not listed? Create it
-          </Link>
-        </div>
+        <Groups
+          groups={d.instrumentGroups ?? []}
+          listKey="instruments"
+          onChange={(v) => set("instrumentGroups", v)}
+          render={(ids, onChange) => (
+            <InstrumentList ids={ids} byId={instruments.byId} onChange={onChange} />
+          )}
+        />
       </div>
 
       <div>
@@ -529,44 +497,149 @@ export function StandardBody(p: {
           aria-label="Organisations heading"
           onChange={(v) => set("organisationsHeading", v)}
         />
-        <Sortable
-          items={working}
-          keyOf={(o, i) => `${o.organization}-${i}`}
-          onReorder={(v) => set("organisations", v)}
-          className="mt-3 divide-y divide-slate-100 rounded-lg border border-slate-200 font-sans"
-          render={(o, i, handle) => (
-            <OrganisationRow
-              entry={o}
-              org={orgs.byId.get(o.organization)?.data}
-              handle={handle}
-              onChange={(v) =>
-                set(
-                  "organisations",
-                  working.map((x, j) => (j === i ? v : x)),
-                )
-              }
-              onRemove={() =>
-                set(
-                  "organisations",
-                  working.filter((_, j) => j !== i),
-                )
-              }
-            />
+        <OrganisationList
+          entries={working}
+          byId={orgs.byId}
+          onChange={(v) => set("organisations", v)}
+        />
+        <Groups
+          groups={d.organisationGroups ?? []}
+          listKey="organisations"
+          onChange={(v) => set("organisationGroups", v)}
+          render={(entries, onChange) => (
+            <OrganisationList entries={entries} byId={orgs.byId} onChange={onChange} />
           )}
         />
-        <div className="mt-1.5 flex items-center gap-3 font-sans">
-          <RecordPicker
-            type="Organization"
-            addLabel="Add organisation"
-            exclude={working.map((o) => o.organization)}
-            onChange={(id) => id && set("organisations", [...working, { organization: id }])}
-          />
-          <Link to="/records/Organization/new" className="text-xs text-slate-500 hover:text-brand">
-            Not listed? Create it
-          </Link>
-        </div>
       </div>
     </div>
+  );
+}
+
+/** Further lists under a section, each with its own subheading. */
+function Groups(p: {
+  groups: Json[];
+  listKey: string;
+  onChange: (v: Json[]) => void;
+  render: (items: any[], onChange: (v: any[]) => void) => ReactNode;
+}) {
+  const { groups, listKey } = p;
+  const update = (i: number, v: Json) => p.onChange(groups.map((g, j) => (j === i ? v : g)));
+  return (
+    <>
+      {groups.map((g, i) => (
+        <div key={i} className="mt-6">
+          <div className="flex items-center gap-2">
+            <AutoText
+              className={H3}
+              value={g.heading}
+              placeholder="Subheading"
+              aria-label="Subheading"
+              onChange={(v) => update(i, { ...g, heading: v })}
+            />
+            <RemoveButton
+              label="Remove this subheading and its list"
+              onClick={() => p.onChange(groups.filter((_, j) => j !== i))}
+            />
+          </div>
+          {p.render(g[listKey] ?? [], (v) => update(i, { ...g, [listKey]: v }))}
+        </div>
+      ))}
+      <AddButton onClick={() => p.onChange([...groups, { heading: "", [listKey]: [] }])}>
+        Add a list under a subheading
+      </AddButton>
+    </>
+  );
+}
+
+function InstrumentList(p: {
+  ids: string[];
+  byId: Map<string, { data?: Json }>;
+  onChange: (v: string[]) => void;
+}) {
+  const cited = p.ids;
+  return (
+    <>
+      <Sortable
+        items={cited}
+        keyOf={(id) => id}
+        onReorder={p.onChange}
+        className="mt-3 divide-y divide-slate-100 rounded-lg border border-slate-200 font-sans"
+        render={(id, i, handle) => {
+          const it = p.byId.get(id)?.data;
+          return (
+            <div className="flex items-center gap-2 px-2 py-1.5">
+              {handle}
+              <div className="min-w-0 flex-1 text-sm">
+                <span className="font-medium text-slate-900">{it?.issuer ?? id}</span>
+                {it && <span className="text-slate-600"> | {it.title}</span>}
+                {it?.note && <span className="text-slate-400"> ({it.note})</span>}
+              </div>
+              <Link
+                to={`/records/Instrument/${encodeURIComponent(id)}`}
+                className="inline-flex size-7 items-center justify-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                title="Edit it (for every standard that cites it)"
+                aria-label="Edit it"
+              >
+                <Pencil className="size-3.5" />
+              </Link>
+              <RemoveButton
+                label="Take off this list"
+                onClick={() => p.onChange(cited.filter((_, j) => j !== i))}
+              />
+            </div>
+          );
+        }}
+      />
+      <div className="mt-1.5 flex items-center gap-3 font-sans">
+        <RecordPicker
+          type="Instrument"
+          addLabel="Add law or standard"
+          exclude={cited}
+          onChange={(id) => id && p.onChange([...cited, id])}
+        />
+        <Link to="/records/Instrument/new" className="text-xs text-slate-500 hover:text-brand">
+          Not listed? Create it
+        </Link>
+      </div>
+    </>
+  );
+}
+
+function OrganisationList(p: {
+  entries: Json[];
+  byId: Map<string, { data?: Json }>;
+  onChange: (v: Json[]) => void;
+}) {
+  const working = p.entries;
+  return (
+    <>
+      <Sortable
+        items={working}
+        keyOf={(o, i) => `${o.organization}-${i}`}
+        onReorder={p.onChange}
+        className="mt-3 divide-y divide-slate-100 rounded-lg border border-slate-200 font-sans"
+        render={(o, i, handle) => (
+          <OrganisationRow
+            entry={o}
+            org={p.byId.get(o.organization)?.data}
+            handle={handle}
+            onChange={(v) => p.onChange(working.map((x, j) => (j === i ? v : x)))}
+            onRemove={() => p.onChange(working.filter((_, j) => j !== i))}
+          />
+        )}
+      />
+      <div className="mt-1.5 flex items-center gap-3 font-sans">
+        <RecordPicker
+          type="Organization"
+          addLabel="Add organisation"
+          exclude={working.map((o) => o.organization)}
+          onChange={(id) => id && p.onChange([...working, { organization: id }])}
+        />
+        <Link to="/records/Organization/new" className="text-xs text-slate-500 hover:text-brand">
+          Not listed? Create it
+        </Link>
+      </div>
+    </>
   );
 }
 

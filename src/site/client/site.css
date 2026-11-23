@@ -478,9 +478,6 @@ header {
     overflow-x: auto;
   }
 }
-.content .summary {
-  font-weight: 700;
-}
 .muted {
   color: var(--mid-grey);
 }

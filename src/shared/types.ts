@@ -43,6 +43,8 @@ export type Section = Doc & {
   bodyAfter?: string;
 };
 
+export type OrganisationEntry = { organization: string; label?: string; descriptor?: string };
+
 export type Standard = Doc & {
   slug: string;
   order: number;
@@ -54,8 +56,10 @@ export type Standard = Doc & {
   requirements?: string[];
   instrumentsHeading?: string;
   instruments?: string[];
+  instrumentGroups?: { heading: string; instruments: string[] }[];
   organisationsHeading?: string;
-  organisations?: { organization: string; label?: string; descriptor?: string }[];
+  organisations?: OrganisationEntry[];
+  organisationGroups?: { heading: string; organisations: OrganisationEntry[] }[];
   related?: Link[];
 };
 

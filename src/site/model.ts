@@ -90,6 +90,13 @@ export type Picture = {
 const MOVED: Record<string, string> = {
   "/standards/responsbility-to-the-future/": "/standards/responsibility-to-the-future/",
   "/gender_equality-plan/": "/gender-equality-plan/",
+  // Retired from the standards in 2026-11 (dotPublic now has five): their old addresses go
+  // to the standards page.
+  "/standards/accessibility/": "/standards/",
+  "/standards/ai-and-automation-disclosure/": "/standards/",
+  "/standards/interoperability/": "/standards/",
+  "/standards/provenance/": "/standards/",
+  "/standards/security/": "/standards/",
 };
 
 export const withLocale = (locale: string, route: string) =>

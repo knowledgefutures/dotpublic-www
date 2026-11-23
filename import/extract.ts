@@ -468,7 +468,47 @@ function writePage(
 
 // ── Standards ─────────────────────────────────────────────────────────────────────
 
+// The standards' order is the order the English standards page lists them in (falling back
+// to the first subnav seen).
 const standardOrder: string[] = [];
+function readStandardOrder() {
+  if (!pagePaths.includes("/standards/")) return;
+  const $ = load("/standards/");
+  for (const a of contentRoot($).find("a[href^='/standards/']").toArray()) {
+    const slug = stripLocale($(a).attr("href")!).split("/")[2];
+    if (slug && !standardOrder.includes(slug)) standardOrder.push(slug);
+  }
+}
+
+/** A paragraph that is all bold: the old layout's summary, or the new layout's "What this means in practice:" label. */
+const allBold = ($: CheerioAPI, el: Element | undefined) => {
+  const $el = $(el);
+  return (
+    !!el &&
+    $el.is("p") &&
+    $el.children("strong").length === 1 &&
+    squash($el.text()) === squash($el.children("strong").text())
+  );
+};
+
+/**
+ * A list block, split at its h3s: the list before the first h3, then one group per h3
+ * (the 2026-11 layout groups some standards' laws and organisations by the standard they
+ * came from).
+ */
+function listGroups($: CheerioAPI, nodes: Element[]) {
+  const groups: { heading?: string; items: Element[]; others: Element[] }[] = [
+    { items: [], others: [] },
+  ];
+  for (const n of nodes) {
+    if (n.tagName === "h3") groups.push({ heading: squash($(n).text()), items: [], others: [] });
+    else if (n.tagName === "ul")
+      groups[groups.length - 1].items.push(...$(n).children("li").toArray());
+    else if (n.tagName !== "hr") groups[groups.length - 1].others.push(n);
+  }
+  return groups;
+}
+
 function writeStandard(path: string) {
   const $ = load(path);
   const l = localeOf(path);
@@ -483,20 +523,17 @@ function writeStandard(path: string) {
       blocks[blocks.length - 1].nodes.push(el);
   });
   const [intro, ...rest] = blocks;
-  const $first = $(intro.nodes[0]);
+  // Two layouts. Until 2026-11: a bold summary line, a body, then h2 sections for the
+  // requirements (a list), laws and organisations. Since: a plain summary paragraph, then a
+  // bold "What this means in practice:" label and the requirements as paragraphs, then h2
+  // sections for the laws and organisations.
+  const label = intro.nodes.findIndex((n, i) => i > 0 && allBold($, n));
+  const newLayout = !allBold($, intro.nodes[0]) && label > 0 && $(intro.nodes[0]).is("p");
   const summary =
-    $first.is("p") &&
-    $first.children("strong").length === 1 &&
-    squash($first.text()) === squash($first.children("strong").text())
-      ? squash($first.text())
-      : undefined;
-  if (!summary) report.push(`- ${path}: no bold summary line`);
-  const body = md(
-    intro.nodes
-      .slice(summary ? 1 : 0)
-      .map((n) => $.html(n))
-      .join("\n"),
-  );
+    allBold($, intro.nodes[0]) || newLayout ? squash($(intro.nodes[0]).text()) : undefined;
+  if (!summary) report.push(`- ${path}: no summary line`);
+  const bodyNodes = intro.nodes.slice(summary ? 1 : 0, newLayout ? label : undefined);
+  const body = md(bodyNodes.map((n) => $.html(n)).join("\n"));
   const data: Json = {
     locale: l,
     translationOf: l === "en" ? undefined : docId(slug, "en"),
@@ -508,70 +545,91 @@ function writeStandard(path: string) {
     body,
     related: relatedOf($),
   };
+  if (newLayout) {
+    data.requirementsHeading = squash($(intro.nodes[label]).text()).replace(/:$/, "");
+    data.requirements = intro.nodes
+      .slice(label + 1)
+      .filter((n) => n.tagName !== "hr")
+      .map((n) => md($(n).html() ?? ""));
+  }
+  const instrumentOf = (li: Element) => {
+    const $li = $(li);
+    const [issuer, ...titleParts] = squash($li.text()).split(" | ");
+    const titleText = titleParts.join(" | ");
+    const $a = $li.find("a").first();
+    const linked = $a.length ? squash($a.text()) : titleText;
+    const note =
+      squash(titleText.slice(titleText.indexOf(linked) + linked.length)).replace(
+        /^\((.*)\)$/,
+        "$1",
+      ) || undefined;
+    const iid = slugify(`${issuer} ${linked}`).slice(0, 120);
+    if (!instruments.has(iid))
+      instruments.set(iid, {
+        issuer: squash(issuer),
+        title: linked,
+        url: $a.attr("href"),
+        note,
+      });
+    return iid;
+  };
+  const organisationOf = (li: Element) => {
+    const $li = $(li);
+    const text = squash($li.text());
+    const bar = text.lastIndexOf(" | ");
+    const descriptor = bar > 0 ? text.slice(bar + 3) : undefined;
+    const $a = $li.find("a").first();
+    const orgName =
+      $a.length && text.startsWith(squash($a.text()))
+        ? squash($a.text())
+        : squash(bar > 0 ? text.slice(0, bar) : text);
+    const oid = addOrg(orgName, $a.attr("href"), descriptor);
+    const labelText = bar > 0 ? text.slice(0, bar) : text;
+    const labelHtml =
+      ($li.html() ?? "").split(" | ").slice(0, -1).join(" | ") || ($li.html() ?? "");
+    return {
+      organization: oid,
+      label: squash(labelText) === orgName ? undefined : md(labelHtml),
+      descriptor: descriptor && descriptor !== orgs.get(oid)!.descriptor ? descriptor : undefined,
+    };
+  };
+  const kinds = newLayout
+    ? ["instruments", "organisations"]
+    : ["requirements", "instruments", "organisations"];
   for (const b of rest) {
     const h = b.heading!;
     const $ul = $(b.nodes.find((n) => n.tagName === "ul"));
     const others = b.nodes.filter((n) => n.tagName !== "ul");
     const items = $ul.children("li").toArray();
-    const kind = rest.indexOf(b);
-    if (kind === 0) {
+    const kind = kinds[rest.indexOf(b)];
+    if (kind === "requirements") {
       data.requirementsHeading = h;
       data.requirementsIntro = md(others.map((n) => $.html(n)).join("\n"));
       data.requirements = items.map((li) => md($(li).html() ?? ""));
-    } else if (kind === 1) {
+    } else if (kind === "instruments") {
       data.instrumentsHeading = h.replace(/--$/, "");
       if (h.endsWith("--")) fixes.push(`- ${path}: heading "${h}" had a stray "--"; dropped`);
-      data.instruments = items.map((li) => {
-        const $li = $(li);
-        const [issuer, ...titleParts] = squash($li.text()).split(" | ");
-        const titleText = titleParts.join(" | ");
-        const $a = $li.find("a").first();
-        const linked = $a.length ? squash($a.text()) : titleText;
-        const note =
-          squash(titleText.slice(titleText.indexOf(linked) + linked.length)).replace(
-            /^\((.*)\)$/,
-            "$1",
-          ) || undefined;
-        const iid = slugify(`${issuer} ${linked}`).slice(0, 120);
-        if (!instruments.has(iid))
-          instruments.set(iid, {
-            issuer: squash(issuer),
-            title: linked,
-            url: $a.attr("href"),
-            note,
-          });
-        return iid;
-      });
-    } else if (kind === 2) {
+      const [first, ...groups] = listGroups($, b.nodes);
+      data.instruments = first.items.map(instrumentOf);
+      data.instrumentGroups = groups.map((g) => ({
+        heading: g.heading,
+        instruments: g.items.map(instrumentOf),
+      }));
+    } else if (kind === "organisations") {
       data.organisationsHeading = h.replace(/\*+$/, "");
       if (/\*+$/.test(h)) fixes.push(`- ${path}: heading "${h}" had stray asterisks; dropped`);
-      data.organisations = items.map((li) => {
-        const $li = $(li);
-        const text = squash($li.text());
-        const bar = text.lastIndexOf(" | ");
-        const descriptor = bar > 0 ? text.slice(bar + 3) : undefined;
-        const $a = $li.find("a").first();
-        const orgName =
-          $a.length && text.startsWith(squash($a.text()))
-            ? squash($a.text())
-            : squash(bar > 0 ? text.slice(0, bar) : text);
-        const oid = addOrg(orgName, $a.attr("href"), descriptor);
-        const labelText = bar > 0 ? text.slice(0, bar) : text;
-        const labelHtml =
-          ($li.html() ?? "").split(" | ").slice(0, -1).join(" | ") || ($li.html() ?? "");
-        return {
-          organization: oid,
-          label: squash(labelText) === orgName ? undefined : md(labelHtml),
-          descriptor:
-            descriptor && descriptor !== orgs.get(oid)!.descriptor ? descriptor : undefined,
-        };
-      });
+      const [first, ...groups] = listGroups($, b.nodes);
+      data.organisations = first.items.map(organisationOf);
+      data.organisationGroups = groups.map((g) => ({
+        heading: g.heading,
+        organisations: g.items.map(organisationOf),
+      }));
     } else {
       report.push(`- ${path}: unexpected section "${h}" kept in body`);
       data.body = `${data.body}\n\n## ${h}\n\n${md(b.nodes.map((n) => $.html(n)).join("\n"))}`;
     }
   }
-  // Order from the subnav, which lists the standards in the site's order.
+  // Order from the standards page; failing that, from the subnav.
   const subnav = $(".subnav-panel__list a")
     .toArray()
     .map((a) => stripLocale($(a).attr("href")!).split("/")[2]);
@@ -780,6 +838,7 @@ function writeSite(l: Locale) {
 // ── Run ───────────────────────────────────────────────────────────────────────────
 
 readPeoplePage();
+readStandardOrder();
 for (const l of LOCALES) readNewsListing(withLocale(l, "/news/"));
 
 const skipped: string[] = [];

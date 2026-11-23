@@ -58,11 +58,58 @@ export function StandardView(p: { ctx: Ctx; route: R<"standard"> }) {
   const { site } = ctx;
   const index = withLocale(locale, "/standards/");
   const heading = site.t(locale, "standardsHeading");
-  const instruments = (s.instruments ?? []).flatMap((id) => site.get("Instrument", id) ?? []);
-  const orgs = (s.organisations ?? []).flatMap((o) => {
-    const org = site.get("Organization", o.organization);
-    return org ? [{ ...o, org }] : [];
-  });
+  const instrumentsOf = (ids: string[] = []) =>
+    ids.flatMap((id) => site.get("Instrument", id) ?? []);
+  const orgsOf = (entries: NonNullable<typeof s.organisations> = []) =>
+    entries.flatMap((o) => {
+      const org = site.get("Organization", o.organization);
+      return org ? [{ ...o, org }] : [];
+    });
+  const instruments = instrumentsOf(s.instruments);
+  const instrumentGroups = (s.instrumentGroups ?? [])
+    .map((g) => ({ heading: g.heading, items: instrumentsOf(g.instruments) }))
+    .filter((g) => g.items.length);
+  const orgs = orgsOf(s.organisations);
+  const orgGroups = (s.organisationGroups ?? [])
+    .map((g) => ({ heading: g.heading, items: orgsOf(g.organisations) }))
+    .filter((g) => g.items.length);
+  const InstrumentList = (q: { items: typeof instruments }) => (
+    <ul class="cites">
+      {q.items.map((i) => (
+        <li lang="en">
+          <span class="muted">{i.issuer} |</span>{" "}
+          {i.url ? (
+            <a href={i.url} rel="noopener">
+              {i.title}
+            </a>
+          ) : (
+            i.title
+          )}
+          {i.note && ` (${i.note})`}
+        </li>
+      ))}
+    </ul>
+  );
+  const OrgList = (q: { items: typeof orgs }) => (
+    <ul class="cites">
+      {q.items.map((o) => (
+        <li lang="en">
+          {o.label ? (
+            <span dangerouslySetInnerHTML={{ __html: site.markdown(o.label, true) }} />
+          ) : o.org.url ? (
+            <a href={o.org.url} rel="noopener">
+              {o.org.name}
+            </a>
+          ) : (
+            o.org.name
+          )}
+          {(o.descriptor ?? o.org.descriptor) && (
+            <span class="muted"> | {o.descriptor ?? o.org.descriptor}</span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
   return (
     <>
       <Breadcrumb
@@ -80,55 +127,43 @@ export function StandardView(p: { ctx: Ctx; route: R<"standard"> }) {
           {s.requirements?.length ? (
             <section aria-labelledby="requirements">
               <h2 id="requirements">{s.requirementsHeading}</h2>
-              <Html html={site.markdown(s.requirementsIntro)} />
-              <ul>
-                {s.requirements.map((r) => (
-                  <li dangerouslySetInnerHTML={{ __html: site.markdown(r, true) }} />
-                ))}
-              </ul>
+              {s.requirementsIntro ? (
+                // The earlier layout: an introduction, then the requirements as a list.
+                <>
+                  <Html html={site.markdown(s.requirementsIntro)} />
+                  <ul>
+                    {s.requirements.map((r) => (
+                      <li dangerouslySetInnerHTML={{ __html: site.markdown(r, true) }} />
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                s.requirements.map((r) => <Html html={site.markdown(r)} />)
+              )}
             </section>
           ) : null}
-          {instruments.length ? (
+          {instruments.length || instrumentGroups.length ? (
             <section aria-labelledby="instruments">
               <h2 id="instruments">{s.instrumentsHeading}</h2>
-              <ul class="cites">
-                {instruments.map((i) => (
-                  <li lang="en">
-                    <span class="muted">{i.issuer} |</span>{" "}
-                    {i.url ? (
-                      <a href={i.url} rel="noopener">
-                        {i.title}
-                      </a>
-                    ) : (
-                      i.title
-                    )}
-                    {i.note && ` (${i.note})`}
-                  </li>
-                ))}
-              </ul>
+              {instruments.length ? <InstrumentList items={instruments} /> : null}
+              {instrumentGroups.map((g) => (
+                <>
+                  <h3>{g.heading}</h3>
+                  <InstrumentList items={g.items} />
+                </>
+              ))}
             </section>
           ) : null}
-          {orgs.length ? (
+          {orgs.length || orgGroups.length ? (
             <section aria-labelledby="organisations">
               <h2 id="organisations">{s.organisationsHeading}</h2>
-              <ul class="cites">
-                {orgs.map((o) => (
-                  <li lang="en">
-                    {o.label ? (
-                      <span dangerouslySetInnerHTML={{ __html: site.markdown(o.label, true) }} />
-                    ) : o.org.url ? (
-                      <a href={o.org.url} rel="noopener">
-                        {o.org.name}
-                      </a>
-                    ) : (
-                      o.org.name
-                    )}
-                    {(o.descriptor ?? o.org.descriptor) && (
-                      <span class="muted"> | {o.descriptor ?? o.org.descriptor}</span>
-                    )}
-                  </li>
-                ))}
-              </ul>
+              {orgs.length ? <OrgList items={orgs} /> : null}
+              {orgGroups.map((g) => (
+                <>
+                  <h3>{g.heading}</h3>
+                  <OrgList items={g.items} />
+                </>
+              ))}
             </section>
           ) : null}
           {s.related?.length ? (
