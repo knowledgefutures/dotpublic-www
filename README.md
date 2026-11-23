@@ -60,9 +60,13 @@ serves the earlier site).
   `metadata.readme`). Edit it here, then set it with
   `POST /api/collections/dotpublic/www/metadata` `{"readme": …}`. That makes a new
   patch version.
-- `import/`: how the collection's first version was made from the earlier dotpublic.org
-  (the 2026-10-14 snapshot, scraper, extractor and checker). `pnpm import:extract`
-  regenerates `import/out/`, which the render tests use.
+- `import/`: how the collection's content came from the earlier dotpublic.org (the
+  scraper, extractor and checker, and their snapshots). `pnpm import:extract`
+  regenerates `import/out/` from the 2026-10-14 snapshot, which the render tests use.
+  - `snapshot-2026-11-23` is the final one, taken after dotPublic locked their site for
+    the move. `reimport.ts` turns its extraction into drafts against the published
+    records (from D1), with what dotPublic asked to bring over: the five current
+    standards, every English page, and only the top-level pages in Irish and Spanish.
 
 ## Develop
 
