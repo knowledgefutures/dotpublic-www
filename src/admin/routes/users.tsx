@@ -53,7 +53,95 @@ export function Users() {
         title="Users"
         description="Editors draft, publish and push; admins also choose when pushes happen and manage this list. “Publishes as” is the person named as editor on the pages they publish."
       />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="space-y-6">
+        <Card
+          title="Add a user"
+          description="By email. When they sign in with that address, this is tied to their KF account; if they don't have one, signing in creates it."
+        >
+          <form
+            className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.5fr)_auto]"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setAdded(null);
+              add.mutate();
+            }}
+          >
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-slate-900">Email</span>
+              <input
+                className={input}
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@example.org"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-slate-900">Name</span>
+              <input
+                className={input}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Optional; their KF account's name replaces it"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-slate-900">Role</span>
+              <select
+                className={input}
+                value={role}
+                onChange={(e) => setRole(e.target.value as Role)}
+              >
+                <option value="editor">Editor</option>
+                <option value="admin">Admin</option>
+              </select>
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-slate-900">Publishes as</span>
+              <select
+                className={input}
+                value={personId}
+                onChange={(e) => setPersonId(e.target.value)}
+              >
+                <option value="">Their name only</option>
+                {people.data?.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Button type="submit" variant="primary" icon={UserPlus} busy={add.isPending}>
+              Add user
+            </Button>
+            {add.error && (
+              <div className="sm:col-span-2 lg:col-span-5">
+                <Notice tone="error" title={add.error.message} />
+              </div>
+            )}
+            {added && (
+              <div className="sm:col-span-2 lg:col-span-5">
+                <Notice tone="success" title={`Added ${added}`}>
+                  Send them this sign-in link:
+                  <button
+                    type="button"
+                    className="mt-2 flex w-full items-center gap-2 rounded-md bg-white/70 px-2 py-1.5 text-left font-mono text-xs break-all ring-1 ring-emerald-200 hover:bg-white"
+                    onClick={() => copy(added)}
+                  >
+                    {copied === added ? (
+                      <Check className="size-3.5 shrink-0" />
+                    ) : (
+                      <Copy className="size-3.5 shrink-0" />
+                    )}
+                    {inviteLink(added)}
+                  </button>
+                </Notice>
+              </div>
+            )}
+          </form>
+        </Card>
+
         <Card flush>
           {error && (
             <div className="px-5 pt-4">
@@ -151,94 +239,6 @@ export function Users() {
               </tbody>
             </table>
           </div>
-        </Card>
-
-        <Card
-          title="Add a user"
-          description="By email. When they sign in with that address, this is tied to their KF account; if they don't have one, signing in creates it."
-        >
-          <form
-            className="space-y-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              setAdded(null);
-              add.mutate();
-            }}
-          >
-            <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-slate-900">Email</span>
-              <input
-                className={input}
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@example.org"
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-slate-900">Name</span>
-              <input
-                className={input}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Optional; their KF account's name replaces it"
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-slate-900">Role</span>
-              <select
-                className={input}
-                value={role}
-                onChange={(e) => setRole(e.target.value as Role)}
-              >
-                <option value="editor">Editor</option>
-                <option value="admin">Admin</option>
-              </select>
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-slate-900">Publishes as</span>
-              <select
-                className={input}
-                value={personId}
-                onChange={(e) => setPersonId(e.target.value)}
-              >
-                <option value="">Their name only</option>
-                {people.data?.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <Button
-              type="submit"
-              variant="primary"
-              icon={UserPlus}
-              busy={add.isPending}
-              className="w-full"
-            >
-              Add user
-            </Button>
-            {add.error && <Notice tone="error" title={add.error.message} />}
-            {added && (
-              <Notice tone="success" title={`Added ${added}`}>
-                Send them this sign-in link:
-                <button
-                  type="button"
-                  className="mt-2 flex w-full items-center gap-2 rounded-md bg-white/70 px-2 py-1.5 text-left font-mono text-xs break-all ring-1 ring-emerald-200 hover:bg-white"
-                  onClick={() => copy(added)}
-                >
-                  {copied === added ? (
-                    <Check className="size-3.5 shrink-0" />
-                  ) : (
-                    <Copy className="size-3.5 shrink-0" />
-                  )}
-                  {inviteLink(added)}
-                </button>
-              </Notice>
-            )}
-          </form>
         </Card>
       </div>
     </>
