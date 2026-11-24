@@ -342,9 +342,11 @@ const failure = (e: unknown) =>
 
 /** Put the drafts on the site. Nothing goes to Underlay. */
 admin.post("/publish", async (c) => {
-  const { note } = (await c.req.json()) as { note: string };
+  const { note, only } = (await c.req.json()) as { note: string; only?: string[] };
+  if (only !== undefined && (!Array.isArray(only) || !only.every((k) => typeof k === "string")))
+    return c.json({ error: "only: a list of Type/id keys." }, 422);
   try {
-    const result = await publish(c.env, db(c.env), c.get("user")!, note ?? "");
+    const result = await publish(c.env, db(c.env), c.get("user")!, note ?? "", only);
     forgetState();
     return c.json(result);
   } catch (e) {

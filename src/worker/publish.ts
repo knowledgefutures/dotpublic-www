@@ -73,14 +73,24 @@ export async function conflicts(d: Db): Promise<string[]> {
 
 export type PublishResult = { release: number; records: number; deletes: number };
 
-/** Put every draft on the site, now. */
-export async function publish(env: Env, d: Db, user: User, note: string): Promise<PublishResult> {
+/**
+ * Put the drafts on the site, now: every draft, or with `only` (`Type/id` keys) just those,
+ * leaving the rest as drafts.
+ */
+export async function publish(
+  env: Env,
+  d: Db,
+  user: User,
+  note: string,
+  only?: string[],
+): Promise<PublishResult> {
   note = note.trim();
   if (!note) throw new PublishError("A publish needs a note saying why things changed.");
   if (user.role === "none") throw new PublishError("Only editors can publish.");
-  const drafts = await d.select().from(t.drafts);
+  const chosen = (key: string) => !only || only.includes(key);
+  const drafts = (await d.select().from(t.drafts)).filter((dr) => chosen(`${dr.type}/${dr.id}`));
   if (!drafts.length) throw new PublishError("Nothing to publish.");
-  const stale = await conflicts(d);
+  const stale = (await conflicts(d)).filter(chosen);
   if (stale.length)
     throw new PublishError(
       "These records changed since they were edited here. Review them first.",
@@ -184,7 +194,11 @@ export async function publish(env: Env, d: Db, user: User, note: string): Promis
       ],
       6,
     ),
-    d.delete(t.drafts),
+    ...(only
+      ? drafts.map((dr) =>
+          d.delete(t.drafts).where(and(eq(t.drafts.type, dr.type), eq(t.drafts.id, dr.id))),
+        )
+      : [d.delete(t.drafts)]),
     setState(d, "live", { release }),
     d.insert(t.audit).values({
       userId: user.id,
