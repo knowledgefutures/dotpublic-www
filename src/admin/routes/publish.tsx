@@ -23,13 +23,17 @@ const changes = (n: number) => `${n} change${n === 1 ? "" : "s"}`;
 
 type Group = { key: string; type: string; id: string; label: string; drafts: DraftSummary[] };
 
-/** Drafts by what they're published with (a page and its sections), most recent first. */
+/**
+ * Drafts by what they're published with (a page and its sections), most recent first; a
+ * page's own draft leads its sections.
+ */
 function grouped(drafts: DraftSummary[]): Group[] {
   const groups = new Map<string, Group>();
   for (const d of drafts) {
     const key = keyOf(d.group);
     const g = groups.get(key) ?? { key, ...d.group, drafts: [] };
-    g.drafts.push(d);
+    if (keyOf(d) === key) g.drafts.unshift(d);
+    else g.drafts.push(d);
     groups.set(key, g);
   }
   return [...groups.values()];
@@ -145,7 +149,7 @@ export function Publish() {
                           key={keyOf(d)}
                           d={d}
                           lead={own ? box : <td className={`${td} w-10 pr-0`} />}
-                          label={keyOf(d) === g.key ? "Page settings" : d.label}
+                          label={!own && keyOf(d) === g.key ? "Page settings" : d.label}
                           nested={!own}
                           onDiscard={() => discard.mutate(d)}
                         />
@@ -198,7 +202,8 @@ export function Publish() {
             </Button>
             {chosen.length < o.drafts.length && chosen.length > 0 && (
               <p className="text-xs text-slate-500">
-                The unticked {changes(o.drafts.length - chosen.length)} stay as drafts.
+                The unticked {changes(o.drafts.length - chosen.length)}{" "}
+                {o.drafts.length - chosen.length === 1 ? "stays a draft" : "stay as drafts"}.
               </p>
             )}
             {publish.data && (
