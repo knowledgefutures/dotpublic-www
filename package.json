@@ -17,8 +17,8 @@
     "fmt:check": "oxfmt --check src import/extract.ts import/check.ts import/reimport.ts",
     "test": "node import/extract.ts import/snapshot-2026-10-14 import/out > /dev/null && vitest run",
     "db:generate": "drizzle-kit generate",
-    "db:migrate:local": "wrangler d1 migrations apply dotpublic-www --local",
-    "db:migrate:remote": "wrangler d1 migrations apply dotpublic-www --remote",
+    "db:migrate:local": "wrangler d1 migrations apply dotpublic-www-eu --local",
+    "db:migrate:remote": "wrangler d1 migrations apply dotpublic-www-eu --remote",
     "import:scrape": "python3 -I import/scrape.py import/snapshot-2026-10-14",
     "import:extract": "node import/extract.ts import/snapshot-2026-10-14 import/out",
     "import:check": "node import/check.ts import/out import/snapshot-2026-10-14"

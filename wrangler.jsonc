@@ -19,11 +19,14 @@
   },
 
   // The published mirror, drafts, users, audit. Migrations: src/worker/db/migrations.
+  // In the EU jurisdiction (data stays in the EU), with read replication on: public pages
+  // read through a session from the nearest replica (mirror.ts readDb). Moved from the
+  // North American `dotpublic-www` (1e6ecedb-…) on 2026-11-24.
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "dotpublic-www",
-      "database_id": "1e6ecedb-c105-4295-82ca-bc7c8339d231",
+      "database_name": "dotpublic-www-eu",
+      "database_id": "6e6477ea-39ac-43c1-87c5-0926451cf479",
       "migrations_dir": "src/worker/db/migrations",
     },
   ],
