@@ -31,8 +31,12 @@
     },
   ],
 
-  // Files by SHA-256 (the hash Underlay uses), and resized image variants.
-  "r2_buckets": [{ "binding": "FILES", "bucket_name": "dotpublic-www-files" }],
+  // Files by SHA-256 (the hash Underlay uses), and resized image variants. In the EU
+  // jurisdiction, like the database; moved from the North American `dotpublic-www-files`
+  // on 2026-11-24.
+  "r2_buckets": [
+    { "binding": "FILES", "bucket_name": "dotpublic-www-files-eu", "jurisdiction": "eu" },
+  ],
 
   // Resizes images on first request; the results are kept in R2.
   "images": { "binding": "IMAGES" },
