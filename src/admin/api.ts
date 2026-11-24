@@ -10,6 +10,8 @@ export type DraftSummary = {
   type: string;
   id: string;
   label: string;
+  /** The record it's published with: a section's page, or itself. */
+  group: { type: string; id: string; label: string };
   kind: "new" | "change" | "delete";
   updatedBy: string;
   updatedAt: string;
@@ -147,8 +149,12 @@ export const api = {
       bytes: await file.arrayBuffer(),
     }),
   /** Drafts → the site. */
-  publish: (note: string) =>
-    call<{ release: number; records: number; deletes: number }>("POST", "/publish", { note }),
+  /** `only`: the drafts to publish, as `Type/id`; the rest stay drafts. */
+  publish: (note: string, only?: string[]) =>
+    call<{ release: number; records: number; deletes: number }>("POST", "/publish", {
+      note,
+      only,
+    }),
   /** The site → Underlay. */
   push: (note?: string) =>
     call<

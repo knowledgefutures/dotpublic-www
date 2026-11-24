@@ -68,6 +68,28 @@ admin.use("*", async (c, next) => {
 
 admin.get("/me", (c) => c.json(c.get("user")));
 
+type DraftRow = { type: string; id: string; data: Record<string, any> | null };
+
+/**
+ * What a draft is published with: a section goes with its page, so an edit across a page's
+ * sections is published (or left) whole; anything else stands alone.
+ */
+function draftGroup(
+  dr: DraftRow,
+  drafts: DraftRow[],
+  published: Map<string, Record<string, any>>,
+): { type: string; id: string; label: string } {
+  const data = dr.data ?? published.get(`${dr.type}/${dr.id}`);
+  const page = dr.type === "Section" && typeof data?.page === "string" ? data.page : null;
+  if (!page) return { type: dr.type, id: dr.id, label: labelOf(dr.type, data, dr.id) };
+  const pageDraft = drafts.find((x) => x.type === "Page" && x.id === page);
+  return {
+    type: "Page",
+    id: page,
+    label: labelOf("Page", pageDraft?.data ?? published.get(`Page/${page}`), page),
+  };
+}
+
 admin.get("/overview", async (c) => {
   const d = db(c.env);
   const drafts = await d.select().from(t.drafts).orderBy(desc(t.drafts.updatedAt));
@@ -102,6 +124,7 @@ admin.get("/overview", async (c) => {
       type: dr.type,
       id: dr.id,
       label: labelOf(dr.type, dr.data ?? published.get(`${dr.type}/${dr.id}`), dr.id),
+      group: draftGroup(dr, drafts, published),
       kind: dr.data === null ? "delete" : dr.baseHash ? "change" : "new",
       updatedBy: users.get(dr.updatedBy) ?? dr.updatedBy,
       updatedAt: dr.updatedAt,
