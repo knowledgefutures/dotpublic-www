@@ -234,6 +234,18 @@ function LanguageMenu(p: { ctx: Ctx; route: Route | undefined; locale: string })
   );
 }
 
+/**
+ * How wide a partner's logo shows. Logos of one height look mismatched (a long wordmark
+ * dwarfs a square mark), so each gets about the same area instead, within a height and a
+ * width: wide ones come out shorter, square ones taller.
+ */
+const LOGO = { area: 12_500, maxHeight: 72, maxWidth: 220 };
+function logoWidth(asset: { width?: number; height?: number } | undefined): number {
+  const ratio = asset?.width && asset.height ? asset.width / asset.height : 2.5;
+  const height = Math.min(Math.sqrt(LOGO.area / ratio), LOGO.maxHeight);
+  return Math.round(Math.min(height * ratio, LOGO.maxWidth));
+}
+
 function Footer(p: { ctx: Ctx; locale: string }) {
   const { site } = p.ctx;
   const settings = site.settings(p.locale);
@@ -247,28 +259,30 @@ function Footer(p: { ctx: Ctx; locale: string }) {
   return (
     <footer>
       <div class="footer-stack">
-        <div class="footer-container">
-          <ul class="footer-links-main">
-            {settings.footerLinks.map((l) => (
+        {partners.length > 0 && (
+          <ul class="footer-partners">
+            {partners.map((x) => (
               <li>
-                <a href={site.href(l.href)}>{l.label}</a>
+                <a href={x.org.url && site.href(x.org.url)} rel="noopener">
+                  <Picture
+                    ctx={p.ctx}
+                    asset={x.org.logo}
+                    width={logoWidth(site.get("Asset", x.org.logo))}
+                    locale={p.locale}
+                    alt={x.label ?? x.org.name}
+                  />
+                </a>
               </li>
             ))}
           </ul>
-          <div class="footer-partners">
-            {partners.map((x) => (
-              <a href={x.org.url && site.href(x.org.url)} rel="noopener">
-                <Picture
-                  ctx={p.ctx}
-                  asset={x.org.logo}
-                  width={160}
-                  locale={p.locale}
-                  alt={x.label ?? x.org.name}
-                />
-              </a>
-            ))}
-          </div>
-        </div>
+        )}
+        <ul class="footer-links-main">
+          {settings.footerLinks.map((l) => (
+            <li>
+              <a href={site.href(l.href)}>{l.label}</a>
+            </li>
+          ))}
+        </ul>
         <div class="legals" dangerouslySetInnerHTML={{ __html: site.markdown(settings.legal) }} />
         {about && (
           <p class="legals">

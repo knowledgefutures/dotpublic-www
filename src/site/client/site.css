@@ -1085,12 +1085,26 @@ footer:not(.page-provenance) {
   flex-direction: column;
   gap: 1.5rem;
 }
-.footer-container {
+/* Partners' logos: a row of their own above the links, each sized by area (layout.tsx
+   logoWidth) and centered on the row's middle line. */
+.footer-partners {
   display: flex;
   flex-wrap: wrap;
-  gap: 2rem;
-  justify-content: space-between;
   align-items: center;
+  gap: 2rem 3.5rem;
+  list-style: none;
+  padding-bottom: 2.5rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--light-grey);
+}
+.footer-partners a {
+  display: block;
+  line-height: 0;
+}
+/* Its width attribute sets the size; the height follows; narrow screens shrink it. */
+.footer-partners img {
+  height: auto;
+  max-width: 100%;
 }
 .footer-links-main {
   display: flex;
@@ -1106,16 +1120,6 @@ footer:not(.page-provenance) {
 .footer-links-main a:hover {
   color: var(--cerulean);
 }
-.footer-partners {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2rem;
-}
-.footer-partners img {
-  height: 80px;
-  width: auto;
-}
 .legals {
   font-size: 0.8rem;
 }
@@ -1129,11 +1133,11 @@ footer:not(.page-provenance) {
   .footer-stack {
     padding: 0 1.5rem;
   }
-  .footer-container {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .footer-partners img {
-    height: 60px;
+  /* Two to a row, each centered in its half, shrunk to fit. */
+  .footer-partners {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem 1.5rem;
+    justify-items: center;
   }
 }

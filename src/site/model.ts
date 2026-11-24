@@ -19,6 +19,15 @@ import type {
 
 export const DEFAULT_LOCALE = "en";
 export const IMAGE_WIDTHS = [80, 160, 240, 320, 480, 640, 960, 1280];
+/**
+ * Variants are made once and cached for good, so a change to how they're made is a new
+ * name: `320.v2.png`. v2 (2026-11-24): PNGs lossless (v1's were cut to 256 colours) and
+ * AVIF at a higher quality.
+ */
+export const VARIANT = "v2";
+/** Flat graphics (logos, diagrams): resized as lossless PNG, since lossy formats blur text. */
+export const isGraphic = (mediaType: string | undefined) =>
+  mediaType === "image/png" || mediaType === "image/gif";
 
 /** A record; `pushed` is whether this text of it is in the Underlay head. */
 export type Rec = {
@@ -414,16 +423,25 @@ export class Site {
     const height = Math.round(display * ratio);
     if (asset.mediaType === "image/svg+xml")
       return { sources: [], src: `/files/${hash}`, width: display, height, alt, altLang };
+    // Up to twice the shown width, for dense screens: the widths below that, and the first at
+    // or above it. A variant is never wider than the original (resizing only scales down),
+    // so past the original's width the next size up is the original's own.
     const max = asset.width ?? 1280;
-    const widths = IMAGE_WIDTHS.filter((w) => w <= max && w <= display * 2);
-    const use = widths.length ? widths : [Math.min(max, IMAGE_WIDTHS[0]!)];
-    const set = (fmt: string) => use.map((w) => `/media/${hash}/${w}.${fmt} ${w}w`).join(", ");
+    const need = display * 2;
+    const use = IMAGE_WIDTHS.filter((w) => w < need && w < max);
+    const top = IMAGE_WIDTHS.find((w) => w >= Math.min(need, max));
+    if (top) use.push(top);
+    const set = (fmt: string) =>
+      use.map((w) => `/media/${hash}/${w}.${VARIANT}.${fmt} ${Math.min(w, max)}w`).join(", ");
+    const graphic = isGraphic(asset.mediaType);
     return {
-      sources: [
-        { type: "image/avif", srcset: set("avif") },
-        { type: "image/webp", srcset: set("webp") },
-      ],
-      src: `/media/${hash}/${use[use.length - 1]}.${asset.mediaType === "image/jpeg" ? "jpg" : "png"}`,
+      sources: graphic
+        ? [{ type: "image/png", srcset: set("png") }]
+        : [
+            { type: "image/avif", srcset: set("avif") },
+            { type: "image/webp", srcset: set("webp") },
+          ],
+      src: `/media/${hash}/${use[use.length - 1]}.${VARIANT}.${graphic ? "png" : "jpg"}`,
       width: display,
       height,
       alt,

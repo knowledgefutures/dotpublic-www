@@ -306,11 +306,12 @@ export const serveFile = (c: AppContext) =>
 export const serveVariant = (c: AppContext) =>
   edgeCached(c, async () => {
     const hash = c.req.param("hash")!;
-    const m = c.req.param("variant")!.match(/^(\d+)\.(avif|webp|png|jpg)$/);
+    // `320.v2.png`; the unversioned `320.png` of pages rendered before v2 still answers.
+    const m = c.req.param("variant")!.match(/^(\d+)(\.v2)?\.(avif|webp|png|jpg)$/);
     if (!HASH.test(hash) || !m || !IMAGE_WIDTHS.includes(Number(m[1]))) return null;
-    const [, width, ext] = m as [string, string, string];
+    const [, width, version = "", ext] = m as [string, string, string | undefined, string];
     const format = FORMATS[ext]!;
-    const key = `media/${hash}/${width}.${ext}`;
+    const key = `media/${hash}/${width}${version}.${ext}`;
     const stored = await c.env.FILES.get(key);
     if (stored) return new Response(stored.body, { headers: fileHeaders(format, null, FOREVER) });
     const original = await c.env.FILES.get(`files/${hash}`);
@@ -344,9 +345,12 @@ async function resize(
   width: number,
   format: ImageOutputOptions["format"],
 ) {
+  // A quality makes the Images binding compress lossily, PNG included (to 256 colours), so
+  // PNG gets none: logos and diagrams stay sharp. Photos come as AVIF, WebP, or JPEG.
+  const quality = { "image/avif": 65, "image/webp": 82, "image/jpeg": 85 }[format as string];
   const out = await env.IMAGES.input(original.body)
     .transform({ width, fit: "scale-down" })
-    .output({ format, quality: format === "image/avif" ? 55 : 80 });
+    .output(quality ? { format, quality } : { format });
   return out.response().arrayBuffer();
 }
 
