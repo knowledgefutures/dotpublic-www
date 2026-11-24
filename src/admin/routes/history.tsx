@@ -44,7 +44,7 @@ export function History() {
         ))}
       </div>
       {tab === "publishes" ? (
-        <Card flush>
+        <Card flush className="overflow-x-auto">
           <table className={table}>
             <thead>
               <tr>
@@ -75,7 +75,7 @@ export function History() {
           </table>
         </Card>
       ) : (
-        <Card flush>
+        <Card flush className="overflow-x-auto">
           <table className={table}>
             <thead>
               <tr>
@@ -91,15 +91,18 @@ export function History() {
                   <td className={`${td} whitespace-nowrap text-slate-600`}>{when(a.at)}</td>
                   <td className={`${td} whitespace-nowrap`}>{a.user ?? "System"}</td>
                   <td className={`${td} whitespace-nowrap`}>{ACTIONS[a.action] ?? a.action}</td>
-                  <td
-                    className={`${td} max-w-md truncate font-mono text-xs text-slate-500`}
-                    title={a.detail ? JSON.stringify(a.detail) : ""}
-                  >
-                    {a.detail
-                      ? Object.entries(a.detail)
-                          .map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`)
-                          .join(" · ")
-                      : ""}
+                  <td className={`${td} w-full max-w-0 font-mono text-xs text-slate-500`}>
+                    {/* A table ignores a cell's max-width, so the cell takes what's left of the
+                        row (w-full max-w-0) and the text is cut inside it. */}
+                    <div className="truncate" title={a.detail ? JSON.stringify(a.detail) : ""}>
+                      {a.detail
+                        ? Object.entries(a.detail)
+                            .map(
+                              ([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`,
+                            )
+                            .join(" · ")
+                        : ""}
+                    </div>
                   </td>
                 </tr>
               ))}
