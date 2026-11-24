@@ -25,6 +25,7 @@ export const DEFAULT_STRINGS = {
 
   // Added by the rebuild
   skipToContent: "Skip to content",
+  partners: "Partners",
   homeLabel: "dotPublic home",
   openNavigation: "Open navigation",
   closeNavigation: "Close navigation",

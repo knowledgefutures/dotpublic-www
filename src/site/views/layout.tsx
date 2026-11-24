@@ -239,7 +239,7 @@ function LanguageMenu(p: { ctx: Ctx; route: Route | undefined; locale: string })
  * dwarfs a square mark), so each gets about the same area instead, within a height and a
  * width: wide ones come out shorter, square ones taller.
  */
-const LOGO = { area: 12_500, maxHeight: 72, maxWidth: 220 };
+const LOGO = { area: 10_800, maxHeight: 66, maxWidth: 200 };
 function logoWidth(asset: { width?: number; height?: number } | undefined): number {
   const ratio = asset?.width && asset.height ? asset.width / asset.height : 2.5;
   const height = Math.min(Math.sqrt(LOGO.area / ratio), LOGO.maxHeight);
@@ -256,36 +256,57 @@ function Footer(p: { ctx: Ctx; locale: string }) {
   const about =
     site.routeOf("Page", `about-this-site@${p.locale}`) ??
     site.routeOf("Page", "about-this-site@en");
+  // Three parts: the organization (logo, its legal statement) beside the links; the partners
+  // between two rules; About this site on its own at the end.
   return (
     <footer>
       <div class="footer-stack">
-        {partners.length > 0 && (
-          <ul class="footer-partners">
-            {partners.map((x) => (
+        <div class="footer-top">
+          <div class="footer-brand">
+            <a href={withLocale(p.locale, "/")} class="footer-logo">
+              <img src="/img/logo.svg" alt={settings.siteName} width={160} height={35} />
+            </a>
+            <div
+              class="legals"
+              dangerouslySetInnerHTML={{ __html: site.markdown(settings.legal) }}
+            />
+          </div>
+          <ul class="footer-links-main">
+            {settings.footerLinks.map((l) => (
               <li>
-                <a href={x.org.url && site.href(x.org.url)} rel="noopener">
-                  <Picture
-                    ctx={p.ctx}
-                    asset={x.org.logo}
-                    width={logoWidth(site.get("Asset", x.org.logo))}
-                    locale={p.locale}
-                    alt={x.label ?? x.org.name}
-                  />
-                </a>
+                <a href={site.href(l.href)}>{l.label}</a>
               </li>
             ))}
           </ul>
+        </div>
+        {partners.length > 0 && (
+          <section class="footer-partners-section" aria-labelledby="footer-partners-heading">
+            <h2
+              id="footer-partners-heading"
+              class="footer-label"
+              lang={site.tLang(p.locale, "partners")}
+            >
+              {site.t(p.locale, "partners")}
+            </h2>
+            <ul class="footer-partners">
+              {partners.map((x) => (
+                <li>
+                  <a href={x.org.url && site.href(x.org.url)} rel="noopener">
+                    <Picture
+                      ctx={p.ctx}
+                      asset={x.org.logo}
+                      width={logoWidth(site.get("Asset", x.org.logo))}
+                      locale={p.locale}
+                      alt={x.label ?? x.org.name}
+                    />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
-        <ul class="footer-links-main">
-          {settings.footerLinks.map((l) => (
-            <li>
-              <a href={site.href(l.href)}>{l.label}</a>
-            </li>
-          ))}
-        </ul>
-        <div class="legals" dangerouslySetInnerHTML={{ __html: site.markdown(settings.legal) }} />
         {about && (
-          <p class="legals">
+          <p class="footer-about">
             <a href={about.path} hreflang={about.locale}>
               {about.kind === "page" ? about.page.title : site.t(p.locale, "aboutThisSite")}
             </a>
