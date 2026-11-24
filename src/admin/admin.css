@@ -193,3 +193,29 @@ img.ProseMirror-separator {
 .rich-single p {
   margin: 0;
 }
+
+.rich table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0 0 1em;
+  font-size: 0.875em;
+  line-height: 1.4;
+}
+.rich th,
+.rich td {
+  border: 1px solid var(--color-slate-300);
+  padding: 0.4em 0.6em;
+  text-align: left;
+  vertical-align: top;
+}
+.rich th {
+  background: var(--color-slate-100);
+  font-weight: 700;
+}
+.rich th p,
+.rich td p {
+  margin: 0;
+}
+.rich .selectedCell {
+  background: var(--color-slate-200);
+}

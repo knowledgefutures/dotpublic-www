@@ -5,6 +5,7 @@
 import { Extension, type Extensions } from "@tiptap/core";
 import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
+import { TableKit } from "@tiptap/extension-table";
 import { Placeholder } from "@tiptap/extensions";
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -43,7 +44,9 @@ export const editorHtmlToMarkdown = htmlToMarkdown({ editor: true });
 
 /**
  * What the editor allows: what Markdown on the site can show, minus what nobody uses here
- * (code blocks, rules, strikethrough). `single`: one paragraph, no blocks, Enter does nothing.
+ * (code blocks, rules, strikethrough). Tables (the privacy policy has one) keep their
+ * cells editable; there are no controls for adding rows or columns. `single`: one
+ * paragraph, no blocks, Enter does nothing.
  */
 export function extensions(opts: { placeholder?: string; single?: boolean } = {}): Extensions {
   return [
@@ -93,6 +96,7 @@ export function extensions(opts: { placeholder?: string; single?: boolean } = {}
           return { dom };
         },
     }).configure({ inline: true }),
+    ...(opts.single ? [] : [TableKit.configure({ table: { resizable: false } })]),
     ...(opts.placeholder ? [Placeholder.configure({ placeholder: opts.placeholder })] : []),
     ...(opts.single
       ? [

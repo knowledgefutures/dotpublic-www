@@ -67,4 +67,15 @@ describe("rich text", () => {
       "One **two** *three* [four](/x/)\n\n-   a\n-   b",
     );
   });
+
+  it("keeps tables as GFM tables", () => {
+    const md = "| When you… | We collect |\n| --- | --- |\n| Email us | Your email/name |";
+    expect(roundTrip(md)).toBe(md);
+    const privacy = fields.find(
+      ([p]) => p === "Section/privacy-policy.what-we-collect-and-why@en/body",
+    );
+    expect(privacy?.[1]).toMatch(
+      /^\| When you… \| We collect \| Lawful basis \|\n\| --- \| --- \| --- \|\n\| Email us \|/,
+    );
+  });
 });
