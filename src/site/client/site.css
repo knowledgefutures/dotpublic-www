@@ -1073,12 +1073,14 @@ h2.sidebar-card__heading {
 /* ── Footer ─────────────────────────────────────────────────────────────────── */
 
 /* Three parts: the organization (logo and legal statement) beside the links; the partners
-   between two rules, as much space above their logos as below; About this site at the end. */
+   between two rules, their label on the logos' line; About this site at the end. One space
+   (--footer-gap) on each side of each rule, so the parts read as even bands. */
 footer:not(.page-provenance) {
   --footer-rule: #dde3e8;
   --footer-quiet: #4b5260; /* 7:1 on the footer's grey */
+  --footer-gap: 1.75rem;
   background: var(--dove-wing);
-  padding: 3.5rem 0 2rem;
+  padding: 3.5rem 0 1.25rem;
   margin-top: 4rem;
 }
 .footer-stack {
@@ -1094,7 +1096,8 @@ footer:not(.page-provenance) {
   justify-content: space-between;
   align-items: flex-start;
   gap: 1.5rem 3rem;
-  padding-bottom: 2.5rem;
+  /* The statement's last line has a little leading under it already. */
+  padding-bottom: calc(var(--footer-gap) - 0.25rem);
 }
 .footer-brand {
   display: flex;
@@ -1132,13 +1135,16 @@ footer:not(.page-provenance) {
 .legals a {
   color: var(--charcoal);
 }
+/* The label sits on the logos' line, so the section is one band, not a heading row and a
+   logo row. */
 .footer-partners-section {
   border-top: 1px solid var(--footer-rule);
   border-bottom: 1px solid var(--footer-rule);
-  padding: 2rem 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
+  padding: var(--footer-gap) 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1.25rem 3.5rem;
 }
 .footer-label {
   margin: 0;
@@ -1168,25 +1174,31 @@ footer:not(.page-provenance) {
   height: auto;
   max-width: 100%;
 }
+/* As much space above it as below (the footer's bottom padding). */
 .footer-about {
   margin: 0;
   padding-top: 1.25rem;
   text-align: right;
   font-size: 0.8rem;
+  line-height: 1;
 }
 .footer-about a {
   color: var(--charcoal);
 }
 @media (max-width: 640px) {
   footer:not(.page-provenance) {
-    padding: 2.5rem 0 1.5rem;
+    --footer-gap: 1.5rem;
+    padding: 2.5rem 0 1.25rem;
   }
   .footer-stack {
     padding: 0 1.5rem;
   }
   .footer-top {
     flex-direction: column;
-    padding-bottom: 2rem;
+  }
+  /* Too narrow for the label beside the logos: it goes above them. */
+  .footer-partners-section {
+    grid-template-columns: minmax(0, 1fr);
   }
   /* Two to a row, each centered in its half, shrunk to fit. */
   .footer-partners {
