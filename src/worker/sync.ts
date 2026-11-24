@@ -4,7 +4,7 @@
 // sends the site's version.
 
 import { and, eq } from "drizzle-orm";
-import { recordHash } from "../shared/canonical.ts";
+import { recordHash, sha256Hex } from "../shared/canonical.ts";
 import * as t from "./db/schema.ts";
 import type { Env } from "./env.ts";
 import {
@@ -165,11 +165,16 @@ export async function sync(env: Env, d: Db): Promise<SyncResult> {
     // The file's hash, from `$asset` (ul:asset:<hex>) or the older `$file` (sha256:<hex>).
     `select ${ASSET_HASH_SQL} as f from records where type = 'Asset'`,
   ).all<{ f: string }>();
-  for (const { f } of assets.results) {
-    const hash = f;
-    if (!hash || (await env.FILES.head(`files/${hash}`))) continue;
+  for (const { f: hash } of assets.results) {
+    // Only a real hash goes into a storage key or an Underlay URL.
+    if (!hash || !/^[0-9a-f]{64}$/.test(hash) || (await env.FILES.head(`files/${hash}`))) continue;
     try {
-      await env.FILES.put(`files/${hash}`, await ul.file(hash));
+      const bytes = await ul.file(hash);
+      if ((await sha256Hex(bytes)) !== hash) {
+        console.error("file from Underlay doesn't match its hash", hash);
+        continue;
+      }
+      await env.FILES.put(`files/${hash}`, bytes);
       files++;
     } catch {
       // A file uploaded here and not pushed yet isn't on Underlay; it's already in R2.

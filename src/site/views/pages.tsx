@@ -79,7 +79,7 @@ export function StandardView(p: { ctx: Ctx; route: R<"standard"> }) {
         <li lang="en">
           <span class="muted">{i.issuer} |</span>{" "}
           {i.url ? (
-            <a href={i.url} rel="noopener">
+            <a href={site.href(i.url)} rel="noopener">
               {i.title}
             </a>
           ) : (
@@ -97,7 +97,7 @@ export function StandardView(p: { ctx: Ctx; route: R<"standard"> }) {
           {o.label ? (
             <span dangerouslySetInnerHTML={{ __html: site.markdown(o.label, true) }} />
           ) : o.org.url ? (
-            <a href={o.org.url} rel="noopener">
+            <a href={site.href(o.org.url)} rel="noopener">
               {o.org.name}
             </a>
           ) : (

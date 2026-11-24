@@ -101,6 +101,18 @@ describe("routes", () => {
       location: "/policies/",
     });
   });
+  it("doesn't take a short path for a language", async () => {
+    for (const path of ["/faq/", "/foo/", "/abc-def/"]) {
+      const out = await render(ctx, path, noHistory, { indexable: true });
+      expect(out.kind === "html" && out.status, path).toBe(404);
+    }
+  });
+  it("links only to web pages, email, and the site", () => {
+    expect(ctx.site.href("javascript:alert(1)")).toBe("#");
+    expect(ctx.site.href(" data:text/html,x")).toBe("#");
+    expect(ctx.site.href("https://example.org/")).toBe("https://example.org/");
+    expect(ctx.site.href("mailto:info@dotpublic.org")).toBe("mailto:info@dotpublic.org");
+  });
   it("answers 404 in the path's language", async () => {
     const out = await render(ctx, "/ga/nothing-here/", noHistory, { indexable: true });
     expect(out.kind === "html" && out.status).toBe(404);

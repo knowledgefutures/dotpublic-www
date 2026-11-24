@@ -9,7 +9,16 @@ import { render, type Rendered } from "../site/render.tsx";
 import type { Ctx } from "../site/views/types.ts";
 import * as t from "./db/schema.ts";
 import type { AppContext, Env } from "./env.ts";
-import { ASSET_HASH_SQL, db, getHead, getLive, type Db, type Head } from "./mirror.ts";
+import {
+  ASSET_HASH_SQL,
+  db,
+  getHead,
+  getLive,
+  readDb,
+  replica,
+  type Db,
+  type Head,
+} from "./mirror.ts";
 
 const entry = (manifest as Record<string, { file: string; css?: string[] }>)[
   "site/client/site.ts"
@@ -40,17 +49,21 @@ let snapshot: { key: string; site: Site } | null = null;
 /** Re-read from D1 at most every few seconds per isolate. */
 export async function currentState(d: Db): Promise<Current | null> {
   if (current && Date.now() - current.at < 5000) return current.value;
-  const [live, head] = await Promise.all([getLive(d), getHead(d)]);
-  const value =
-    live || head
-      ? {
-          live: live?.release ?? 0,
-          head,
-          key: `${live?.release ?? 0}.${head?.hash.slice(5, 17) ?? "none"}`,
-        }
-      : null;
+  const value = await readState(d);
   current = { value, at: Date.now() };
   return value;
+}
+
+/** The release and head, read now. */
+async function readState(d: Db): Promise<Current | null> {
+  const [live, head] = await Promise.all([getLive(d), getHead(d)]);
+  return live || head
+    ? {
+        live: live?.release ?? 0,
+        head,
+        key: `${live?.release ?? 0}.${head?.hash.slice(5, 17) ?? "none"}`,
+      }
+    : null;
 }
 export const forgetState = () => {
   current = null;
@@ -152,7 +165,7 @@ export function respond(r: Rendered, extra: Record<string, string> = {}): Respon
 /** GET a public page: from the edge cache if this version has rendered it, else render and cache it. */
 export async function servePage(c: AppContext): Promise<Response> {
   const url = new URL(c.req.url);
-  const d = db(c.env);
+  const d = readDb(c.env);
   const s = await currentState(d);
   if (!s)
     return new Response("This site is starting up: its content hasn't been loaded yet.", {
@@ -178,9 +191,13 @@ export async function servePage(c: AppContext): Promise<Response> {
     return res;
   }
 
-  const site = await publishedSite(d, s);
+  // What's rendered is cached under this key for good, so it has to be read at exactly this
+  // release: a replica a moment behind a publish reads from the primary instead. (A session's
+  // reads never go backwards, so checking once covers the rest.)
+  const r = (await readState(d))?.key === s.key ? d : db(c.env);
+  const site = await publishedSite(r, s);
   const indexable = c.env.CANONICAL_URL === c.env.APP_URL;
-  const rendered = await render(ctxFor(c.env, site, s.head), url.pathname, historyLoader(d, site), {
+  const rendered = await render(ctxFor(c.env, site, s.head), url.pathname, historyLoader(r, site), {
     indexable,
   });
   const res = respond(rendered, browser);
@@ -201,59 +218,125 @@ const FORMATS: Record<string, ImageOutputOptions["format"]> = {
   png: "image/png",
   jpg: "image/jpeg",
 };
-const IMMUTABLE = { "cache-control": "public, max-age=31536000, immutable", ...SECURITY_HEADERS };
+const HASH = /^[0-9a-f]{64}$/;
+/** Content-addressed and never changing: a resized variant of a given file. */
+const FOREVER = "public, max-age=31536000, immutable";
+/** A file as its record describes it (its type can be corrected), and old paths. */
+const A_DAY = "public, max-age=86400";
+
+/** Raster images: what the Images binding resizes. */
+const RASTER = new Set(["image/png", "image/jpeg", "image/gif", "image/webp", "image/avif"]);
+/** Types a browser shows rather than saves. Any other file downloads. */
+const shownInline = (type: string) =>
+  RASTER.has(type) ||
+  type === "image/svg+xml" ||
+  type === "application/pdf" ||
+  type === "text/plain" ||
+  type.startsWith("audio/") ||
+  type.startsWith("video/");
+/**
+ * Files can be anything an editor uploads, or anything pushed to the collection, so none
+ * may act as part of the site: each is its own sandboxed document (no scripts, no access to
+ * the site's pages, cookies or admin), and a type a browser would run (HTML, JavaScript,
+ * XML and the rest) downloads as plain bytes, so it can't be loaded as a script either.
+ */
+const FILE_CSP =
+  "sandbox; default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'self'";
+
+const baseType = (t: string | null | undefined) => (t ?? "").split(";")[0]!.trim().toLowerCase();
+
+export function fileHeaders(
+  mediaType: string | null | undefined,
+  fileName: string | null | undefined,
+  cacheControl: string,
+): Record<string, string> {
+  const type = baseType(mediaType);
+  const inline = shownInline(type);
+  const name = (fileName ?? "").replace(/[^\w.\- ]+/g, "_").slice(0, 120) || "file";
+  return {
+    ...SECURITY_HEADERS,
+    "content-security-policy": FILE_CSP,
+    "content-type": !inline
+      ? "application/octet-stream"
+      : type === "text/plain"
+        ? "text/plain; charset=utf-8"
+        : type,
+    ...(inline ? {} : { "content-disposition": `attachment; filename="${name}"` }),
+    "cache-control": cacheControl,
+  };
+}
+
+/**
+ * Files and images from the edge cache, else from R2 (and kept at the edge). The path names
+ * the bytes, so the path is the key.
+ */
+async function edgeCached(c: AppContext, make: () => Promise<Response | null>) {
+  const url = new URL(c.req.url);
+  const key = new Request(`${url.origin}${url.pathname}`);
+  const cache = (caches as unknown as { default: Cache }).default;
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const res = await make();
+  if (!res) return c.notFound();
+  if (res.status === 200 && !res.headers.get("cache-control")?.includes("no-store"))
+    c.executionCtx.waitUntil(cache.put(key, res.clone()));
+  return res;
+}
 
 /** An original file by its SHA-256. */
-export async function serveFile(c: AppContext): Promise<Response> {
-  const hash = c.req.param("hash")!;
-  if (!/^[0-9a-f]{64}$/.test(hash)) return c.notFound();
-  const obj = await c.env.FILES.get(`files/${hash}`);
-  if (!obj) return c.notFound();
-  const type = await assetType(c.env, hash);
-  return new Response(obj.body, {
-    headers: {
-      "content-type": type ?? "application/octet-stream",
-      etag: `"${hash}"`,
-      ...IMMUTABLE,
-    },
-  });
-}
-
-/** A resized variant: made with the Images binding on first request, then kept in R2. */
-export async function serveVariant(c: AppContext): Promise<Response> {
-  const hash = c.req.param("hash")!;
-  const m = c.req.param("variant")!.match(/^(\d+)\.(avif|webp|png|jpg)$/);
-  if (!/^[0-9a-f]{64}$/.test(hash) || !m || !IMAGE_WIDTHS.includes(Number(m[1])))
-    return c.notFound();
-  const [, width, ext] = m as [string, string, string];
-  const key = `media/${hash}/${width}.${ext}`;
-  const stored = await c.env.FILES.get(key);
-  if (stored)
-    return new Response(stored.body, { headers: { "content-type": FORMATS[ext]!, ...IMMUTABLE } });
-  const original = await c.env.FILES.get(`files/${hash}`);
-  if (!original) return c.notFound();
-  // If resizing isn't available, serve the original: heavier, but never a broken image.
-  const resized = await resize(c.env, original, Number(width), FORMATS[ext]!).catch(
-    (e) => (console.error("resize failed", e), null),
-  );
-  if (!resized) {
-    const again = await c.env.FILES.get(`files/${hash}`);
-    return new Response(again!.body, {
+export const serveFile = (c: AppContext) =>
+  edgeCached(c, async () => {
+    const hash = c.req.param("hash")!;
+    if (!HASH.test(hash)) return null;
+    const obj = await c.env.FILES.get(`files/${hash}`);
+    if (!obj) return null;
+    const asset = await assetInfo(c.env, hash);
+    return new Response(obj.body, {
       headers: {
-        "content-type":
-          again!.httpMetadata?.contentType ??
-          (await assetType(c.env, hash)) ??
-          "application/octet-stream",
-        "cache-control": "public, max-age=300",
-        ...SECURITY_HEADERS,
+        ...fileHeaders(asset?.type ?? obj.httpMetadata?.contentType, asset?.name, A_DAY),
+        etag: `"${hash}"`,
       },
     });
-  }
-  c.executionCtx.waitUntil(
-    c.env.FILES.put(key, resized, { httpMetadata: { contentType: FORMATS[ext]! } }),
-  );
-  return new Response(resized, { headers: { "content-type": FORMATS[ext]!, ...IMMUTABLE } });
-}
+  });
+
+/**
+ * A resized raster image: made with the Images binding on first request, then kept in R2
+ * and at the edge. Anything that isn't a raster image has no variants.
+ */
+export const serveVariant = (c: AppContext) =>
+  edgeCached(c, async () => {
+    const hash = c.req.param("hash")!;
+    const m = c.req.param("variant")!.match(/^(\d+)\.(avif|webp|png|jpg)$/);
+    if (!HASH.test(hash) || !m || !IMAGE_WIDTHS.includes(Number(m[1]))) return null;
+    const [, width, ext] = m as [string, string, string];
+    const format = FORMATS[ext]!;
+    const key = `media/${hash}/${width}.${ext}`;
+    const stored = await c.env.FILES.get(key);
+    if (stored) return new Response(stored.body, { headers: fileHeaders(format, null, FOREVER) });
+    const original = await c.env.FILES.get(`files/${hash}`);
+    if (!original) return null;
+    const type = baseType(
+      (await assetInfo(c.env, hash))?.type ?? original.httpMetadata?.contentType,
+    );
+    if (!RASTER.has(type)) {
+      await original.body.cancel();
+      return null;
+    }
+    const resized = await resize(c.env, original, Number(width), format).catch(
+      (e) => (console.error("resize failed", e), null),
+    );
+    if (!resized) {
+      // Resizing unavailable: the original, heavier but never a broken image, and not kept.
+      const again = await c.env.FILES.get(`files/${hash}`);
+      return again
+        ? new Response(again.body, { headers: fileHeaders(type, null, "public, max-age=300") })
+        : null;
+    }
+    c.executionCtx.waitUntil(
+      c.env.FILES.put(key, resized, { httpMetadata: { contentType: format } }),
+    );
+    return new Response(resized, { headers: fileHeaders(format, null, FOREVER) });
+  });
 
 async function resize(
   env: Env,
@@ -268,22 +351,27 @@ async function resize(
 }
 
 /** The earlier site's image paths (/img/people/…) keep working: each Asset remembers its path. */
-export async function serveOldPath(c: AppContext): Promise<Response | null> {
-  const path = new URL(c.req.url).pathname;
-  const row = await c.env.DB.prepare(
-    `select ${ASSET_HASH_SQL} as f, json_extract(data, '$.mediaType') as t from records where type = 'Asset' and json_extract(data, '$.path') = ?`,
-  )
-    .bind(path)
-    .first<{ f: string; t: string }>();
-  const obj = row?.f ? await c.env.FILES.get(`files/${row.f}`) : null;
-  return obj ? new Response(obj.body, { headers: { "content-type": row!.t, ...IMMUTABLE } }) : null;
-}
+export const serveOldPath = (c: AppContext) =>
+  edgeCached(c, async () => {
+    const path = new URL(c.req.url).pathname;
+    const row = await replica(c.env)
+      .prepare(
+        `select ${ASSET_HASH_SQL} as f, json_extract(data, '$.mediaType') as t, json_extract(data, '$.file.fileName') as n from records where type = 'Asset' and json_extract(data, '$.path') = ?`,
+      )
+      .bind(path)
+      .first<{ f: string; t: string; n: string | null }>();
+    if (!row?.f || !HASH.test(row.f)) return null;
+    const obj = await c.env.FILES.get(`files/${row.f}`);
+    return obj ? new Response(obj.body, { headers: fileHeaders(row.t, row.n, A_DAY) }) : null;
+  });
 
-async function assetType(env: Env, hash: string) {
-  const row = await env.DB.prepare(
-    `select json_extract(data, '$.mediaType') as t from records where type = 'Asset' and ${ASSET_HASH_SQL} = ?`,
-  )
+/** The published Asset record for a file: its media type and the name a download takes. */
+async function assetInfo(env: Env, hash: string) {
+  const row = await replica(env)
+    .prepare(
+      `select json_extract(data, '$.mediaType') as t, json_extract(data, '$.file.fileName') as n from records where type = 'Asset' and ${ASSET_HASH_SQL} = ?`,
+    )
     .bind(hash)
-    .first<{ t: string }>();
-  return row?.t ?? null;
+    .first<{ t: string | null; n: string | null }>();
+  return row ? { type: row.t, name: row.n } : null;
 }

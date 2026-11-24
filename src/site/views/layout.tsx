@@ -56,7 +56,7 @@ export function Layout(p: {
         />
         <link
           rel="preload"
-          href="/fonts/InterVariable.woff2"
+          href="/fonts/Inter-latin.woff2"
           as="font"
           type="font/woff2"
           crossorigin=""
@@ -257,7 +257,7 @@ function Footer(p: { ctx: Ctx; locale: string }) {
           </ul>
           <div class="footer-partners">
             {partners.map((x) => (
-              <a href={x.org.url} rel="noopener">
+              <a href={x.org.url && site.href(x.org.url)} rel="noopener">
                 <Picture
                   ctx={p.ctx}
                   asset={x.org.logo}

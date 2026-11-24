@@ -50,6 +50,19 @@ app.get("/auth/logout", (c) => {
 
 // ── Admin ──────────────────────────────────────────────────────────────────────
 
+/**
+ * Changes come only from this site's own pages. The session cookie is SameSite=Lax, which
+ * other sites on the same registrable domain (every *.kfutures.org until cutover) still
+ * get sent with their requests; browsers say where a request came from, so refuse the rest.
+ */
+app.use("/api/admin/*", async (c, next) => {
+  if (c.req.method === "GET" || c.req.method === "HEAD") return next();
+  const site = c.req.header("sec-fetch-site");
+  const origin = c.req.header("origin");
+  if ((site && site !== "same-origin") || (origin && origin !== new URL(c.req.url).origin))
+    return c.json({ error: "Changes have to come from this site." }, 403);
+  return next();
+});
 app.use("/api/admin/*", withUser);
 app.route("/api/admin", admin);
 
@@ -79,7 +92,7 @@ app.get("/admin", (c) => c.redirect("/admin/", 301));
 
 app.get("/files/:hash", serveFile);
 app.get("/media/:hash/:variant", serveVariant);
-app.get("/img/*", async (c) => (await serveOldPath(c)) ?? c.notFound());
+app.get("/img/*", serveOldPath);
 
 // ── Pages ──────────────────────────────────────────────────────────────────────
 

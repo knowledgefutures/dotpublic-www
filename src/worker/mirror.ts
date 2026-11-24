@@ -10,6 +10,16 @@ export const db = (env: Env) => drizzle(env.DB, { schema: t });
 export type Db = ReturnType<typeof db>;
 
 /**
+ * For the public site's reads: a D1 session that may read from the nearest replica (read
+ * replication), a moment behind the primary at most. The admin, publish, push and sync use
+ * `db` (the primary), so an editor reads what they've just written.
+ */
+export const replica = (env: Env) => env.DB.withSession("first-unconstrained");
+/** Drizzle over `replica`. A session has the `prepare` and `batch` drizzle reads with. */
+export const readDb = (env: Env): Db =>
+  drizzle(replica(env) as unknown as D1Database, { schema: t });
+
+/**
  * SQL for an Asset record's file hash (bare hex), from its `$asset` reference
  * (`ul:asset:<hex>`) or the older `$file` one (`sha256:<hex>`).
  */

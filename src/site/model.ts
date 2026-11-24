@@ -326,7 +326,9 @@ export class Site {
   moved(path: string): string | undefined {
     const p = path.endsWith("/") ? path : `${path}/`;
     if (p !== path && this.byPath.has(p)) return p;
-    const unprefixed = p.replace(/^\/[a-z]{2,3}(-[A-Za-z0-9]+)?(?=\/)/, "");
+    // Only a language the site has is a prefix: /ga/x/ → /x/, but /faq/ is just a path.
+    const prefix = p.match(/^\/([a-z]{2,3}(?:-[A-Za-z0-9]+)?)(?=\/)/);
+    const unprefixed = prefix && this.locales.includes(prefix[1]!) ? p.slice(prefix[0].length) : p;
     const old = MOVED[p] ?? MOVED[unprefixed];
     if (old)
       return this.byPath.has(withLocale(this.localeOf(p), old))
@@ -345,7 +347,9 @@ export class Site {
    * the page now is (including the English page, when a language lacks it).
    */
   href(href: string): string {
-    if (!href.startsWith("/") || href.startsWith("//")) return href;
+    // Links go to web pages, email, or this site: never `javascript:`, `data:` and the like.
+    if (!href.startsWith("/") || href.startsWith("//"))
+      return /^(https?:|mailto:|#)/i.test(href.trim()) ? href : "#";
     const [pathAndQuery = "", hash] = href.split("#");
     const path = pathAndQuery.split("?")[0] ?? "";
     if (/\.[a-z0-9]+$/i.test(path)) return href;

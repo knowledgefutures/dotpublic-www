@@ -229,7 +229,7 @@ function sitemap(ctx: Ctx) {
           : r.kind === "news"
             ? r.item.provenance.updated
             : r.page.provenance.updated;
-      return `<url><loc>${xml(ctx.canonical + r.path)}</loc>${updated ? `<lastmod>${updated}</lastmod>` : ""}${alts}</url>`;
+      return `<url><loc>${xml(ctx.canonical + r.path)}</loc>${updated ? `<lastmod>${xml(updated)}</lastmod>` : ""}${alts}</url>`;
     });
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join("\n")}\n</urlset>\n`;
 }

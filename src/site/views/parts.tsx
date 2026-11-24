@@ -276,7 +276,7 @@ export function Sidebar(p: { ctx: Ctx; locale: string; flags: Page["sidebar"] })
     <aside class="sidebar" aria-label={site.t(p.locale, "relatedContentLabel")}>
       {flags.donate && settings.donate && (
         <p class="donate">
-          <a href={settings.donate.href} rel="noopener">
+          <a href={site.href(settings.donate.href)} rel="noopener">
             <img src={DONATE_BUTTON} width={240} height={39} alt={settings.donate.label} />
           </a>
         </p>

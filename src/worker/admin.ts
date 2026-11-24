@@ -347,9 +347,21 @@ admin.post("/upload", async (c) => {
   if (!bytes.byteLength) return c.json({ error: "Empty file" }, 422);
   if (bytes.byteLength > 20 * 1024 * 1024)
     return c.json({ error: "Files are limited to 20 MB." }, 413);
-  const mediaType = c.req.header("content-type") ?? "application/octet-stream";
+  // Any kind of file may be uploaded; how it's served is decided by public.ts fileHeaders,
+  // never by this claim, which is only kept if it's a well-formed type.
+  const claimed = (c.req.header("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
+  const mediaType = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/.test(claimed)
+    ? claimed
+    : "application/octet-stream";
   const hash = await sha256Hex(bytes);
   await c.env.FILES.put(`files/${hash}`, bytes, { httpMetadata: { contentType: mediaType } });
+  await db(c.env)
+    .insert(t.audit)
+    .values({
+      userId: c.get("user")!.id,
+      action: "upload",
+      detail: { hash, mediaType, bytes: bytes.byteLength },
+    });
   return c.json({
     file: assetRef(hash, mediaType, c.req.query("name")?.trim() || undefined),
     mediaType,
@@ -445,6 +457,10 @@ admin.patch("/users/:id", async (c) => {
     personId?: string | null;
   };
   const id = c.req.param("id");
+  if (body.role !== undefined && !["admin", "editor", "none"].includes(body.role))
+    return c.json({ error: "Unknown role" }, 422);
+  if (body.personId != null && typeof body.personId !== "string")
+    return c.json({ error: "personId: a Person id, or null." }, 422);
   if (id === me.id && body.role && body.role !== "admin")
     return c.json({ error: "You can't remove your own admin role." }, 422);
   const d = db(c.env);
@@ -455,7 +471,11 @@ admin.patch("/users/:id", async (c) => {
       ...(body.personId !== undefined ? { personId: body.personId } : {}),
     })
     .where(eq(t.users.id, id));
-  await d.insert(t.audit).values({ userId: me.id, action: "user-update", detail: { id, ...body } });
+  await d.insert(t.audit).values({
+    userId: me.id,
+    action: "user-update",
+    detail: { id, role: body.role, personId: body.personId },
+  });
   return c.json({ ok: true });
 });
 

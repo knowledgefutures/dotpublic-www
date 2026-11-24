@@ -1,8 +1,9 @@
 // KF Auth sign-in (OIDC, discovery-first), ported from jocn/forum's auth.ts. The client is
 // `dotpublic_www`, registered in the KF Console (staff → OAuth clients) with this site's
 // /auth/callback; its secret is the OIDC_CLIENT_SECRET Worker secret. Security: PKCE S256,
-// a 24-byte state, httpOnly secure Lax cookies, the access token used once for userinfo
-// and dropped, relative-only return paths.
+// a 24-byte state, httpOnly `__Host-` Lax cookies (this host only), a session that expires
+// on the server too, a verified email required, the access token used once for userinfo
+// and dropped, same-origin return paths.
 //
 // The cookie says who you are; the users table says what you may do. Being a KF Auth
 // admin grants nothing here.
@@ -12,11 +13,13 @@ import { getCookie, getSignedCookie, setSignedCookie } from "hono/cookie";
 import * as t from "./db/schema.ts";
 import type { AppContext, Env, User } from "./env.ts";
 import { db } from "./mirror.ts";
+import { SECURITY_HEADERS } from "./public.ts";
 
 const SESSION = "dp_session";
 const OAUTH = "dp_oauth";
 const SESSION_TTL = 60 * 60 * 24 * 7;
-const SESSION_VERSION = 1;
+/** 2: `__Host-` cookies with an expiry inside; version 1 sessions sign in again. */
+const SESSION_VERSION = 2;
 
 type Oidc = { authorization_endpoint: string; token_endpoint: string; userinfo_endpoint: string };
 let discovered: Oidc | null = null;
@@ -35,9 +38,12 @@ const b64url = (bytes: Uint8Array) =>
 const random = (n = 32) => b64url(crypto.getRandomValues(new Uint8Array(n)));
 const challenge = async (v: string) =>
   b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v))));
+/** A path on this site to go back to after sign-in; anything else goes to the admin. */
 const safeReturn = (raw: string | undefined) =>
-  raw && raw.startsWith("/") && !raw.startsWith("//") ? raw : "/admin/";
+  raw && /^\/(?![/\\])/.test(raw) && !/[\\\s]/.test(raw) ? raw : "/admin/";
 const secure = (env: Env) => env.APP_URL.startsWith("https:");
+/** Deployed, cookies are `__Host-`: sent only to this host, never set by another subdomain. */
+const prefix = (env: Env) => (secure(env) ? ("host" as const) : undefined);
 function secret(env: Env) {
   if (!env.SESSION_SECRET)
     throw new Error(
@@ -51,6 +57,7 @@ const cookie = (env: Env, maxAge: number) => ({
   sameSite: "Lax" as const,
   path: "/",
   maxAge,
+  prefix: prefix(env),
 });
 
 export async function startLogin(c: AppContext) {
@@ -79,16 +86,25 @@ export async function startLogin(c: AppContext) {
   return c.redirect(url.toString(), 302);
 }
 
+/** A sign-in that didn't work, said plainly with a way to try again (not a redirect loop). */
+const failed = (c: AppContext, why: string) =>
+  c.html(
+    `<!doctype html><meta charset="utf-8"><title>Sign-in failed</title><p>${why}</p><p><a href="/auth/login">Try again</a></p>`,
+    403,
+    SECURITY_HEADERS,
+  );
+
 export async function completeLogin(c: AppContext) {
-  const raw = await getSignedCookie(c, secret(c.env), OAUTH);
-  if (!raw) return c.redirect("/admin/?error=oauth_state_missing", 302);
+  const raw = await getSignedCookie(c, secret(c.env), OAUTH, prefix(c.env));
+  if (!raw) return failed(c, "The sign-in took too long, or started in another browser.");
   const { verifier, state, returnTo } = JSON.parse(raw) as {
     verifier: string;
     state: string;
     returnTo: string;
   };
   const code = c.req.query("code");
-  if (c.req.query("state") !== state || !code) return c.redirect("/admin/?error=oauth_state", 302);
+  if (c.req.query("state") !== state || !code)
+    return failed(c, "This sign-in doesn't match the one this browser started.");
 
   const cfg = await discover(c.env.OIDC_ISSUER_URL);
   const token = await fetch(cfg.token_endpoint, {
@@ -103,22 +119,33 @@ export async function completeLogin(c: AppContext) {
       code_verifier: verifier,
     }),
   });
-  if (!token.ok) return c.redirect("/admin/?error=oauth_token", 302);
+  if (!token.ok) return failed(c, "KF Auth didn't accept the sign-in.");
   const { access_token } = (await token.json()) as { access_token: string };
   const info = await fetch(cfg.userinfo_endpoint, {
     headers: { authorization: `Bearer ${access_token}` },
   });
-  if (!info.ok) return c.redirect("/admin/?error=oauth_userinfo", 302);
+  if (!info.ok) return failed(c, "KF Auth didn't say who you are.");
   const claims = (await info.json()) as Record<string, unknown>;
   const email = String(claims.email ?? "").toLowerCase();
-  if (!email) return c.redirect("/admin/?error=oauth_no_email", 302);
+  if (!email) return failed(c, "Your KF Auth account has no email address.");
+  // Access goes by email address, so it has to be one KF Auth has seen the person receive
+  // mail at (an ORCID sign-in can carry an address ORCID never checked).
+  if (claims.email_verified !== true)
+    return failed(
+      c,
+      "Your KF Auth account's email address isn't verified. Sign in with a code sent to your email instead.",
+    );
   const name = String(claims.name ?? "").trim() || email;
 
   await upsertUser(c.env, { email, name, sub: String(claims.sub ?? "") });
   await setSignedCookie(
     c,
     SESSION,
-    JSON.stringify({ v: SESSION_VERSION, email }),
+    JSON.stringify({
+      v: SESSION_VERSION,
+      email,
+      exp: Math.floor(Date.now() / 1000) + SESSION_TTL,
+    }),
     secret(c.env),
     cookie(c.env, SESSION_TTL),
   );
@@ -161,12 +188,12 @@ async function upsertUser(env: Env, u: { email: string; name: string; sub: strin
 }
 
 export async function currentUser(c: AppContext): Promise<User | null> {
-  if (!getCookie(c, SESSION)) return null;
-  const raw = await getSignedCookie(c, secret(c.env), SESSION);
+  if (!getCookie(c, SESSION, prefix(c.env))) return null;
+  const raw = await getSignedCookie(c, secret(c.env), SESSION, prefix(c.env));
   if (!raw) return null;
   try {
-    const s = JSON.parse(raw) as { v?: number; email?: string };
-    if (s.v !== SESSION_VERSION || !s.email) return null;
+    const s = JSON.parse(raw) as { v?: number; email?: string; exp?: number };
+    if (s.v !== SESSION_VERSION || !s.email || !s.exp || s.exp * 1000 < Date.now()) return null;
     const row = await db(c.env).select().from(t.users).where(eq(t.users.email, s.email)).get();
     return row
       ? { id: row.id, email: row.email, name: row.name, role: row.role, personId: row.personId }
@@ -177,7 +204,9 @@ export async function currentUser(c: AppContext): Promise<User | null> {
 }
 
 export function signOut(c: AppContext) {
-  for (const name of [SESSION, OAUTH]) {
+  // The `__Host-` cookies, and the unprefixed ones from before version 2.
+  const names = [SESSION, OAUTH].flatMap((n) => (secure(c.env) ? [`__Host-${n}`, n] : [n]));
+  for (const name of names) {
     c.header(
       "Set-Cookie",
       `${name}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure(c.env) ? "; Secure" : ""}`,
