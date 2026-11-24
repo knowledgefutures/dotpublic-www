@@ -12,3 +12,7 @@
 
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Logos and icons: not fingerprinted, so a day rather than forever.
+/img/*
+  Cache-Control: public, max-age=86400

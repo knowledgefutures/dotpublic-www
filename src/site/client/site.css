@@ -45,12 +45,27 @@
   font-style: italic;
   font-display: swap;
 }
+/* Inter, cut down from InterVariable.woff2 (352 KB; the admin uses it whole) to what the site
+   sets: Latin with every Irish and Spanish letter, and Cyrillic, fetched only by a page that
+   has some. Weight and optical size stay variable. Remade with fontTools' pyftsubset; the
+   ranges and features are in README "Fonts". */
 @font-face {
   font-family: "Inter";
-  src: url("/fonts/InterVariable.woff2") format("woff2-variations");
+  src: url("/fonts/Inter-latin.woff2") format("woff2-variations");
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0100-017F, U+0131, U+0152-0153, U+0218-021B, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0300-036F, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/Inter-cyrillic.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0400-04FF;
 }
 
 * {

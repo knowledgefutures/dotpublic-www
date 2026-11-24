@@ -83,6 +83,24 @@ pnpm check                       # build, types, lint, tests
 Sign-in needs KF Auth. Locally, add yourself to the `users` table and sign a session
 cookie with your `SESSION_SECRET`, or point `OIDC_ISSUER_URL` at a local kf-auth.
 
+## Fonts
+
+The site uses two cuts of `public/fonts/InterVariable.woff2` (the admin uses it whole, for
+its alternate glyphs): `Inter-latin.woff2`, preloaded, and `Inter-cyrillic.woff2`, which a
+browser fetches only for a page with Cyrillic in it. To remake them (fontTools, with brotli):
+
+```
+F=kern,liga,calt,ccmp,locl,mark,mkmk,rvrn,case
+pyftsubset public/fonts/InterVariable.woff2 --layout-features=$F --flavor=woff2 \
+  --output-file=public/fonts/Inter-latin.woff2 \
+  --unicodes=U+0000-00FF,U+0100-017F,U+0131,U+0152-0153,U+0218-021B,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0300-036F,U+2000-206F,U+20AC,U+2122,U+2190-2193,U+2212,U+2215,U+FEFF,U+FFFD
+pyftsubset public/fonts/InterVariable.woff2 --layout-features=$F --flavor=woff2 \
+  --output-file=public/fonts/Inter-cyrillic.woff2 --unicodes=U+0400-04FF,U+0300-036F
+```
+
+The ranges match the `unicode-range`s in `src/site/client/site.css`. A file's name is its
+cache key (fonts are cached for a year), so a changed cut needs a new name.
+
 ## Deploy
 
 ```
