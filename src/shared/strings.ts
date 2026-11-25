@@ -45,6 +45,10 @@ export const DEFAULT_STRINGS = {
   historyUpdated: "Changed",
   historyRemoved: "Removed",
   historyNoChanges: "No earlier versions.",
+  historyPending:
+    "Its latest changes are published here and go to Underlay with the next update; they're listed once they're there.",
+  historyNotYet:
+    "This page is published here and goes to Underlay with the next update. Its history starts then.",
   changeNote: "Why it changed",
   publishedBy: "Published by",
   inUnderlay: "In Underlay",

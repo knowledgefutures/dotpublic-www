@@ -23,11 +23,15 @@ serves the earlier site). The first host, dotpublic.knowledgefutures.org, redire
     version. A publish, a push or a deploy is a new cache key, so nothing needs purging.
   - Every page shows its editor, its AI and human disclosure, the record and hash it's
     built from, and the Underlay version it's in (or that it isn't yet).
-  - It links to a history page: each publish, why, and its Underlay version.
+  - It links to a history page: what's in Underlay, one entry per version that changed it,
+    with the notes of the publishes in it. Publishes not pushed yet aren't history yet.
 - **The admin** is at `/admin`: a React SPA, signed in with KF Auth.
   - Editors save drafts and preview the site with them applied.
   - **Publish** takes a note saying why, and puts the drafts on the site at once, as a
-    release. No network.
+    release. No network. A new page starts unticked, so it goes live only when chosen.
+  - **Undo** (History, on a publish) and **Unpublish** (a page's menu) are publishes too:
+    the site goes back as it was and what came off is a draft again. Undone before a push,
+    Underlay never sees it; after, the next push sends the removal or the earlier version.
   - **Push** sends everything published since the last push to Underlay as one version.
     It's by hand (the default) or nightly, as an admin chooses on the Underlay screen.
   - Forms are generated from the collection's schemas (`src/shared/schema.ts`), so a new

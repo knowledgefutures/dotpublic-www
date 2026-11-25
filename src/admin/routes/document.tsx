@@ -184,6 +184,25 @@ export function DocumentEditor(p: { type: DocType; id: string }) {
     await qc.invalidateQueries();
     await loaded.refetch();
   }
+  async function unpublishDoc() {
+    const note = prompt(
+      `Take this ${DOC_LABEL[type]} off the site now? It stays here as a draft, to publish again when it's ready. Why?`,
+      `Unpublished ${title || id}`,
+    );
+    if (!note?.trim()) return;
+    setBusy("unpublish");
+    try {
+      await saver.flush();
+      await api.unpublish(type, id, note);
+      await qc.invalidateQueries();
+      await loaded.refetch();
+      preview.reload();
+    } catch (e) {
+      alert((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  }
   async function translate(to: string) {
     setBusy("translate");
     try {
@@ -315,6 +334,11 @@ export function DocumentEditor(p: { type: DocType; id: string }) {
                   icon: ExternalLink,
                   onSelect: () => window.open(path, "_blank"),
                 },
+              published.has(k(type, id)) && {
+                label: "Unpublish (keep as a draft)",
+                icon: EyeOff,
+                onSelect: unpublishDoc,
+              },
               {
                 label: `Delete this ${DOC_LABEL[type]}`,
                 icon: Trash2,

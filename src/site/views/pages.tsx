@@ -406,6 +406,11 @@ export function HistoryView(p: { ctx: Ctx; route: R<"history">; entries: History
     updated: L("historyUpdated"),
     removed: L("historyRemoved"),
   };
+  // Published here and not yet in Underlay: the page, or one of its sections.
+  const page = route.type === "Page" ? site.get("Page", route.id) : undefined;
+  const pending =
+    !site.pushed(route.type, route.id) ||
+    (page ? site.sections(page).some(({ id }) => !site.pushed("Section", id)) : false);
   return (
     <div class="content">
       <Breadcrumb
@@ -418,42 +423,38 @@ export function HistoryView(p: { ctx: Ctx; route: R<"history">; entries: History
         {L("historyOf")} {route.title}
       </h1>
       <p class="muted">{L("historyIntro")}</p>
+      {pending && <p>{L(entries.length ? "historyPending" : "historyNotYet")}</p>}
       <ol class="history" reversed>
         {entries.map((e) => {
-          const vurl = e.semver ? versionUrl(ctx, e.semver) : null;
+          const vurl = versionUrl(ctx, e.semver);
+          const by = [...new Set(e.notes.flatMap((n) => (n.by ? [n.by] : [])))];
           return (
             <li>
               <h2>
                 <time datetime={e.createdAt}>{site.formatDate(e.createdAt, locale)}</time>
               </h2>
               <p class="meta">
-                {e.by && (
+                {by.length > 0 && (
                   <>
-                    {L("publishedBy")} {e.by} ·{" "}
+                    {L("publishedBy")} {by.join(", ")} ·{" "}
                   </>
                 )}
-                {e.semver ? (
-                  <>
-                    {L("inUnderlay")}:{" "}
-                    {vurl ? (
-                      <a href={vurl}>
-                        {ctx.collection} {e.semver}
-                      </a>
-                    ) : (
-                      `${ctx.collection} ${e.semver}`
-                    )}
-                  </>
+                {L("inUnderlay")}:{" "}
+                {vurl ? (
+                  <a href={vurl}>
+                    {ctx.collection} {e.semver}
+                  </a>
                 ) : (
-                  L("notYetInUnderlay")
+                  `${ctx.collection} ${e.semver}`
                 )}
               </p>
-              {e.note && (
+              {e.notes.map((n) => (
                 <p>
-                  {L("changeNote")}: <span lang="en">{e.note}</span>
+                  {L("changeNote")}: <span lang="en">{n.note}</span>
                 </p>
-              )}
+              ))}
               {e.parts.map((part) => {
-                const url = e.semver ? recordUrl(ctx, part.type, part.id, e.semver) : null;
+                const url = recordUrl(ctx, part.type, part.id, e.semver);
                 return (
                   <div class="history__part">
                     <p>

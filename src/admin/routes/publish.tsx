@@ -23,6 +23,9 @@ const changes = (n: number) => `${n} change${n === 1 ? "" : "s"}`;
 
 type Group = { key: string; type: string; id: string; label: string; drafts: DraftSummary[] };
 
+/** A new page, standard or news item: where it will go live, else null. */
+const newAt = (g: Group) => g.drafts.find((d) => keyOf(d) === g.key)?.path ?? null;
+
 /**
  * Drafts by what they're published with (a page and its sections), most recent first; a
  * page's own draft leads its sections.
@@ -44,8 +47,9 @@ export function Publish() {
   const qc = useQueryClient();
   const { data: o } = useQuery({ queryKey: ["overview"], queryFn: api.overview });
   const [note, setNote] = useState("");
-  // What's left out, by group; a draft saved since the page loaded is in until unticked.
-  const [left, setLeft] = useState<Set<string>>(new Set());
+  // Ticked or unticked by hand, by group. Otherwise a group is in, except a new page: it's
+  // ticked by hand, so a page drafted alongside other edits doesn't go live with them.
+  const [picked, setPicked] = useState<Map<string, boolean>>(new Map());
   const refresh = () => qc.invalidateQueries();
   const publish = useMutation({
     mutationFn: (only: string[]) => api.publish(note, only),
@@ -57,19 +61,15 @@ export function Publish() {
   });
   if (!o) return <p className="text-sm text-slate-500">Loading…</p>;
   const groups = grouped(o.drafts);
-  const chosen = o.drafts.filter((d) => !left.has(keyOf(d.group)));
+  const isOn = (g: Group) => picked.get(g.key) ?? !newAt(g);
+  const onKeys = new Set(groups.filter(isOn).map((g) => g.key));
+  const chosen = o.drafts.filter((d) => onKeys.has(keyOf(d.group)));
   const chosenKeys = new Set(chosen.map(keyOf));
   const problems = chosen.flatMap((d) => d.problems.map((p) => `${d.label}: ${p}`));
   const conflicts = o.conflicts.filter((k) => chosenKeys.has(k));
   const err = publish.error instanceof ApiError ? publish.error : null;
-  const toggle = (key: string, on: boolean) =>
-    setLeft((s) => {
-      const next = new Set(s);
-      if (on) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  const all = groups.every((g) => !left.has(g.key));
+  const toggle = (key: string, on: boolean) => setPicked((s) => new Map(s).set(key, on));
+  const all = groups.every(isOn);
 
   return (
     <>
@@ -100,7 +100,7 @@ export function Publish() {
                         aria-label="Publish all"
                         checked={all}
                         onChange={(e) =>
-                          setLeft(e.target.checked ? new Set() : new Set(groups.map((g) => g.key)))
+                          setPicked(new Map(groups.map((g) => [g.key, e.target.checked])))
                         }
                       />
                     </th>
@@ -111,7 +111,8 @@ export function Publish() {
                   </tr>
                 </thead>
                 {groups.map((g) => {
-                  const on = !left.has(g.key);
+                  const on = isOn(g);
+                  const at = newAt(g);
                   const own = g.drafts.length === 1 && keyOf(g.drafts[0]!) === g.key;
                   const box = (
                     <td className={`${td} w-10 pr-0`}>
@@ -138,6 +139,7 @@ export function Publish() {
                             <span className="ml-2 text-xs text-slate-500">
                               {changes(g.drafts.length)}
                             </span>
+                            {at && <GoesLive path={at} />}
                             <p className="mt-0.5 font-mono text-xs text-slate-400">
                               {g.type}/{g.id}
                             </p>
@@ -150,6 +152,7 @@ export function Publish() {
                           d={d}
                           lead={own ? box : <td className={`${td} w-10 pr-0`} />}
                           label={!own && keyOf(d) === g.key ? "Page settings" : d.label}
+                          at={own ? at : null}
                           nested={!own}
                           onDiscard={() => discard.mutate(d)}
                         />
@@ -227,6 +230,7 @@ function DraftRow(p: {
   lead: ReactNode;
   label: string;
   nested: boolean;
+  at: string | null;
   onDiscard: () => void;
 }) {
   const { d } = p;
@@ -245,6 +249,7 @@ function DraftRow(p: {
             {d.type}/{d.id}
           </p>
         )}
+        {p.at && <GoesLive path={p.at} />}
         {d.problems.length > 0 && (
           <p className="mt-1 text-xs text-red-700">{d.problems.length} problem(s) to fix</p>
         )}
@@ -266,5 +271,15 @@ function DraftRow(p: {
         </button>
       </td>
     </tr>
+  );
+}
+
+/** A new page's address, so ticking it is a choice to put it there. */
+function GoesLive(p: { path: string }) {
+  return (
+    <p className="mt-1 text-xs text-slate-600">
+      New: goes live at <code className="text-slate-800">{p.path}</code>. Unticked until you tick
+      it.
+    </p>
   );
 }

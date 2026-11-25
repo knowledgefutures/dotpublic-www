@@ -155,39 +155,87 @@ describe("site", () => {
 });
 
 describe("history", () => {
+  const S = [{ type: "Section", id: "s@en", label: "S" }];
+  const ch = (
+    release: number,
+    semver: string | null,
+    change: "added" | "updated" | "removed",
+    hash: string | null,
+    body: string | null,
+    note = `n${release}`,
+    by: string | null = "B",
+    changeNote?: string,
+  ) => ({
+    release,
+    semver,
+    createdAt: `2026-10-${10 + release}T00:00:00Z`,
+    note,
+    by,
+    change,
+    hash,
+    data: body === null ? null : { body, provenance: { editedByName: by, changeNote } },
+  });
+  const words = (diff: { added?: boolean; removed?: boolean; value: string }[]) =>
+    diff.map((d) => (d.added ? `+${d.value}` : d.removed ? `-${d.value}` : d.value)).join("");
+
   it("diffs what readers see, not Markdown or provenance", () => {
-    const v = buildHistory(site, [{ type: "Section", id: "s@en", label: "S" }], () => [
-      {
-        release: 1,
-        semver: "v1.0.0",
-        createdAt: "2026-10-14T00:00:00Z",
-        note: "a",
-        by: null,
-        change: "added",
-        hash: "h1",
-        data: { body: "Old **text**", provenance: { editedByName: "A" } },
-      },
-      {
-        release: 2,
-        semver: null,
-        createdAt: "2026-10-15T00:00:00Z",
-        note: "b",
-        by: "B",
-        change: "updated",
-        hash: "h2",
-        data: { body: "New **text**", provenance: { editedByName: "B", changeNote: "why" } },
-      },
+    const v = buildHistory(site, S, () => [
+      ch(1, "v1.0.0", "added", "h1", "Old **text**", "a", null),
+      ch(2, "v1.1.0", "updated", "h2", "New **text**", "b", "B", "why"),
     ]);
-    // Newest first; the second is published here and not yet pushed.
-    expect(v.map((x) => [x.release, x.semver])).toEqual([
-      [2, null],
-      [1, "v1.0.0"],
-    ]);
+    expect(v.map((x) => x.semver)).toEqual(["v1.1.0", "v1.0.0"]);
     expect(v[0]!.parts[0]!.changeNote).toBe("why");
-    expect(
-      v[0]!.parts[0]!.diff!.map((d) =>
-        d.added ? `+${d.value}` : d.removed ? `-${d.value}` : d.value,
-      ).join(""),
-    ).toBe("-Old+New text");
+    expect(words(v[0]!.parts[0]!.diff!)).toBe("-Old+New text");
+  });
+
+  it("lists only what's in Underlay", () => {
+    const v = buildHistory(site, S, () => [
+      ch(1, "v1.0.0", "added", "h1", "One"),
+      ch(2, null, "updated", "h2", "Two"),
+    ]);
+    expect(v.map((x) => x.semver)).toEqual(["v1.0.0"]);
+  });
+
+  it("makes one entry of the publishes in a version, diffed version to version", () => {
+    const v = buildHistory(site, S, () => [
+      ch(1, "v1.0.0", "added", "h1", "One"),
+      ch(2, "v1.1.0", "updated", "h2", "Two", "first", "A"),
+      ch(3, "v1.1.0", "updated", "h3", "Three", "second", "B"),
+    ]);
+    expect(v).toHaveLength(2);
+    expect(v[0]!.notes).toEqual([
+      { note: "first", by: "A" },
+      { note: "second", by: "B" },
+    ]);
+    expect(words(v[0]!.parts[0]!.diff!)).toBe("-One+Three");
+  });
+
+  it("leaves out a publish undone before the push", () => {
+    // Added, then unpublished, both before v1.1.0 went out: Underlay never had it.
+    const added = buildHistory(site, S, () => [
+      ch(1, "v1.1.0", "added", "h1", "Draft"),
+      ch(2, "v1.1.0", "removed", null, null),
+    ]);
+    expect(added).toEqual([]);
+    // Changed, then put back.
+    const changed = buildHistory(site, S, () => [
+      ch(1, "v1.0.0", "added", "h1", "One"),
+      ch(2, "v1.1.0", "updated", "h2", "Oops"),
+      ch(3, "v1.1.0", "updated", "h1", "One"),
+    ]);
+    expect(changed.map((x) => x.semver)).toEqual(["v1.0.0"]);
+  });
+
+  it("shows a removal once it's in Underlay, and a later return as added", () => {
+    const v = buildHistory(site, S, () => [
+      ch(1, "v1.0.0", "added", "h1", "One"),
+      ch(2, "v1.1.0", "removed", null, null),
+      ch(3, "v1.2.0", "added", "h1", "One"),
+    ]);
+    expect(v.map((x) => [x.semver, x.parts[0]!.change])).toEqual([
+      ["v1.2.0", "added"],
+      ["v1.1.0", "removed"],
+      ["v1.0.0", "added"],
+    ]);
   });
 });

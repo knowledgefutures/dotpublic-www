@@ -6,6 +6,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { assetRef } from "../shared/asset-ref.ts";
 import { recordHash, sha256Hex } from "../shared/canonical.ts";
+import { sitePath } from "../shared/paths.ts";
 import { schemas } from "../shared/schema.ts";
 import { Site, type Rec } from "../site/model.ts";
 import { render } from "../site/render.tsx";
@@ -24,6 +25,7 @@ import {
 import { conflicts, publish, push, PublishError } from "./publish.ts";
 import { ctxFor, forgetState, publishedRecords, respond } from "./public.ts";
 import { sync } from "./sync.ts";
+import { laterChanges, undoRelease, unpublish } from "./undo.ts";
 
 const types = schemas as Record<string, Record<string, any>>;
 
@@ -126,6 +128,8 @@ admin.get("/overview", async (c) => {
       label: labelOf(dr.type, dr.data ?? published.get(`${dr.type}/${dr.id}`), dr.id),
       group: draftGroup(dr, drafts, published),
       kind: dr.data === null ? "delete" : dr.baseHash ? "change" : "new",
+      // A new page's address: it goes live there when published.
+      path: !dr.baseHash ? sitePath(dr.type, dr.data) : null,
       updatedBy: users.get(dr.updatedBy) ?? dr.updatedBy,
       updatedAt: dr.updatedAt,
       problems: dr.data ? validate(dr.type, dr.data) : [],
@@ -382,6 +386,91 @@ admin.post("/publish", async (c) => {
     return c.json({ error: "only: a list of Type/id keys." }, 422);
   try {
     const result = await publish(c.env, db(c.env), c.get("user")!, note ?? "", only);
+    forgetState();
+    return c.json(result);
+  } catch (e) {
+    const f = failure(e);
+    return c.json(f.body, f.status);
+  }
+});
+
+/**
+ * One publish, what it changed, grouped by page as the Publish screen groups drafts, and
+ * whether each change can still be undone.
+ */
+admin.get("/releases/:id", async (c) => {
+  const release = Number(c.req.param("id"));
+  const d = db(c.env);
+  const r = await d.select().from(t.releases).where(eq(t.releases.id, release)).get();
+  if (!r) return c.json({ error: "Not found" }, 404);
+  const rows = await d.select().from(t.changes).where(eq(t.changes.release, release));
+  const published = new Map(
+    (
+      await d
+        .select({ type: t.records.type, id: t.records.id, data: t.records.data })
+        .from(t.records)
+    ).map((x) => [`${x.type}/${x.id}`, x.data]),
+  );
+  const later = await laterChanges(d, release);
+  const asDrafts = rows.map((x) => ({
+    type: x.type,
+    id: x.id,
+    data: x.data ?? published.get(`${x.type}/${x.id}`) ?? null,
+  }));
+  const groups = new Map<
+    string,
+    {
+      key: string;
+      type: string;
+      id: string;
+      label: string;
+      changes: { type: string; id: string; label: string; change: string; later: number | null }[];
+    }
+  >();
+  for (const [i, x] of rows.entries()) {
+    const g = draftGroup(asDrafts[i]!, asDrafts, published);
+    const key = `${g.type}/${g.id}`;
+    const group = groups.get(key) ?? { key, ...g, changes: [] };
+    group.changes.push({
+      type: x.type,
+      id: x.id,
+      label: labelOf(x.type, asDrafts[i]!.data, x.id),
+      change: x.change,
+      later: later.get(`${x.type}/${x.id}`) ?? null,
+    });
+    groups.set(key, group);
+  }
+  return c.json({ ...r, groups: [...groups.values()] });
+});
+
+/** Undo some of a publish's changes (`keys`, `Type/id`), as a new publish. */
+admin.post("/releases/:id/undo", async (c) => {
+  const { keys, note } = (await c.req.json()) as { keys: string[]; note: string };
+  if (!Array.isArray(keys) || !keys.every((k) => typeof k === "string"))
+    return c.json({ error: "keys: a list of Type/id keys." }, 422);
+  try {
+    const result = await undoRelease(
+      c.env,
+      db(c.env),
+      c.get("user")!,
+      Number(c.req.param("id")),
+      keys,
+      note ?? "",
+    );
+    forgetState();
+    return c.json(result);
+  } catch (e) {
+    const f = failure(e);
+    return c.json(f.body, f.status);
+  }
+});
+
+/** Take a page (with its sections) or other record off the site, keeping it as drafts. */
+admin.post("/unpublish/:type/:id", async (c) => {
+  const { type, id } = c.req.param();
+  const { note } = (await c.req.json()) as { note: string };
+  try {
+    const result = await unpublish(c.env, db(c.env), c.get("user")!, type, id, note ?? "");
     forgetState();
     return c.json(result);
   } catch (e) {

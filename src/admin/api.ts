@@ -13,6 +13,8 @@ export type DraftSummary = {
   /** The record it's published with: a section's page, or itself. */
   group: { type: string; id: string; label: string };
   kind: "new" | "change" | "delete";
+  /** For a new page, standard or news item: where it goes live. */
+  path: string | null;
   updatedBy: string;
   updatedAt: string;
   problems: string[];
@@ -30,6 +32,23 @@ export type Release = {
   userId: string | null;
   userName: string | null;
   semver: string | null;
+};
+export type ReleaseDetail = Release & {
+  /** Its changes by what they're published with: a page and its sections. */
+  groups: {
+    key: string;
+    type: string;
+    id: string;
+    label: string;
+    changes: {
+      type: string;
+      id: string;
+      label: string;
+      change: "added" | "updated" | "removed";
+      /** The later publish that changed it again, which has to be undone first. */
+      later: number | null;
+    }[];
+  }[];
 };
 export type Version = {
   semver: string;
@@ -154,6 +173,18 @@ export const api = {
     call<{ release: number; records: number; deletes: number }>("POST", "/publish", {
       note,
       only,
+    }),
+  release: (id: number) => call<ReleaseDetail>("GET", `/releases/${id}`),
+  /** Undo some of a publish's changes, as a new publish; what came off the site becomes drafts. */
+  undo: (release: number, keys: string[], note: string) =>
+    call<{ release: number; records: number }>("POST", `/releases/${release}/undo`, {
+      keys,
+      note,
+    }),
+  /** Take a record (a page with its sections) off the site, keeping it as drafts. */
+  unpublish: (type: string, id: string, note: string) =>
+    call<{ release: number; records: number }>("POST", `/unpublish/${enc(type)}/${enc(id)}`, {
+      note,
     }),
   /** The site → Underlay. */
   push: (note?: string) =>

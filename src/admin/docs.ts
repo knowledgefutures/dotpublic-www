@@ -53,15 +53,7 @@ export async function loadDoc(type: string, id: string): Promise<Doc> {
   return { main, sections };
 }
 
-/** Where a document shows on the site. */
-export function sitePath(type: string, data: Json | null | undefined): string | null {
-  if (!data) return null;
-  const pre = data.locale === "en" ? "" : `/${data.locale}`;
-  if (type === "Page") return `${pre}${data.route}`;
-  if (type === "Standard") return `${pre}/standards/${data.slug}/`;
-  if (type === "NewsItem") return `${pre}/news/${data.slug}/`;
-  return null;
-}
+export { sitePath } from "../shared/paths.ts";
 
 /** A copy of a document in another language, its sections with it, each linked to its original. */
 export async function createTranslation(type: string, fromId: string, locale: string) {

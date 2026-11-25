@@ -71,6 +71,23 @@ export async function conflicts(d: Db): Promise<string[]> {
   return rows.filter((r) => (r.current ?? null) !== r.base).map((r) => `${r.type}/${r.id}`);
 }
 
+/** The user, named as they publish (see publisherName); throws when they have no name to publish under. */
+export async function asPublisher(d: Db, user: User): Promise<User> {
+  const person = user.personId
+    ? await d
+        .select({ data: t.records.data })
+        .from(t.records)
+        .where(and(eq(t.records.type, "Person"), eq(t.records.id, user.personId)))
+        .get()
+    : undefined;
+  const name = publisherName(user.name, person?.data.name as string | undefined);
+  if (!name)
+    throw new PublishError(
+      "Pages name who published them, and your account has only an email address. In Users, an admin chooses who you publish as; then publish.",
+    );
+  return { ...user, name };
+}
+
 export type PublishResult = { release: number; records: number; deletes: number };
 
 /**
@@ -97,19 +114,7 @@ export async function publish(
       stale,
     );
 
-  const person = user.personId
-    ? await d
-        .select({ data: t.records.data })
-        .from(t.records)
-        .where(and(eq(t.records.type, "Person"), eq(t.records.id, user.personId)))
-        .get()
-    : undefined;
-  const name = publisherName(user.name, person?.data.name as string | undefined);
-  if (!name)
-    throw new PublishError(
-      "Pages name who published them, and your account has only an email address. In Users, an admin chooses who you publish as; then publish.",
-    );
-  user = { ...user, name };
+  user = await asPublisher(d, user);
 
   const today = new Date().toISOString().slice(0, 10);
   const problems: string[] = [];

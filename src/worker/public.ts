@@ -133,9 +133,11 @@ export function historyLoader(d: Db, site: Site) {
         note: t.releases.note,
         by: t.releases.userName,
         semver: t.releases.semver,
+        versionAt: t.versions.createdAt,
       })
       .from(t.changes)
       .innerJoin(t.releases, eq(t.releases.id, t.changes.release))
+      .leftJoin(t.versions, eq(t.versions.semver, t.releases.semver))
       .where(
         inArray(
           t.changes.id,
