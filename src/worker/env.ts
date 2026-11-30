@@ -16,7 +16,8 @@ export type Env = {
   UNDERLAY_URL: string;
   UNDERLAY_COLLECTION: string;
   UNDERLAY_API_KEY: string;
-  BOOTSTRAP_ADMIN_EMAILS: string;
+  /** A secret, optional: addresses promoted to admin on sign-in. */
+  BOOTSTRAP_ADMIN_EMAILS?: string;
 };
 
 export type Role = "admin" | "editor" | "none";

@@ -2,5 +2,6 @@
 UNDERLAY_API_KEY=ul_…            # a key that can read (and, to publish, write) dotpublic/www
 SESSION_SECRET=                  # openssl rand -hex 32
 OIDC_CLIENT_SECRET=              # only needed to sign in through KF Auth locally
+BOOTSTRAP_ADMIN_EMAILS=          # optional: addresses made admin when they sign in
 APP_URL=http://localhost:4760
 CANONICAL_URL=http://localhost:4760

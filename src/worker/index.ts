@@ -1,5 +1,4 @@
 // dotpublic-www: the public site, its admin, and the sync with Underlay, in one Worker.
-// See planning/dotpublic/www/architecture.md in kf-meta.
 
 import { Hono } from "hono";
 import { admin, preview } from "./admin.ts";
@@ -47,9 +46,12 @@ const withUser = async (c: any, next: () => Promise<void>) => {
 
 app.get("/auth/login", startLogin);
 app.get("/auth/callback", completeLogin);
-app.get("/auth/logout", (c) => {
+// A POST from this site's own pages, so another site can't sign an editor out.
+app.post("/auth/logout", (c) => {
+  const site = c.req.header("sec-fetch-site");
+  if (site && site !== "same-origin") return c.text("Sign out from this site.", 403);
   signOut(c);
-  return c.redirect("/", 302);
+  return c.redirect("/", 303);
 });
 
 // ── Admin ──────────────────────────────────────────────────────────────────────

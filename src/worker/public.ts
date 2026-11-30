@@ -234,8 +234,7 @@ const shownInline = (type: string) =>
   type === "image/svg+xml" ||
   type === "application/pdf" ||
   type === "text/plain" ||
-  type.startsWith("audio/") ||
-  type.startsWith("video/");
+  /^(audio|video)\/[a-z0-9][a-z0-9.+-]*$/.test(type);
 /**
  * Files can be anything an editor uploads, or anything pushed to the collection, so none
  * may act as part of the site: each is its own sandboxed document (no scripts, no access to
@@ -375,7 +374,7 @@ export const serveOldPath = (c: AppContext) =>
 async function assetInfo(env: Env, hash: string) {
   const row = await replica(env)
     .prepare(
-      `select json_extract(data, '$.mediaType') as t, json_extract(data, '$.file.fileName') as n from records where type = 'Asset' and ${ASSET_HASH_SQL} = ?`,
+      `select json_extract(data, '$.mediaType') as t, json_extract(data, '$.file.fileName') as n from records where type = 'Asset' and ${ASSET_HASH_SQL} = ? order by id limit 1`,
     )
     .bind(hash)
     .first<{ t: string | null; n: string | null }>();

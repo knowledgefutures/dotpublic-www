@@ -3,8 +3,10 @@
 // here that haven't been pushed are left alone and reported as conflicts; the next push
 // sends the site's version.
 
+import { Validator } from "@cfworker/json-schema";
 import { and, eq } from "drizzle-orm";
 import { recordHash, sha256Hex } from "../shared/canonical.ts";
+import { schemas as siteSchemas } from "../shared/schema.ts";
 import * as t from "./db/schema.ts";
 import type { Env } from "./env.ts";
 import {
@@ -27,6 +29,16 @@ export type SyncResult = {
   files: number;
   conflicts: string[];
 };
+
+const validators = new Map<string, Validator>();
+/** Whether a record pulled from Underlay is one the site can show: its type, and valid. */
+function fitsSite(type: string, data: unknown) {
+  const schema = (siteSchemas as Record<string, object>)[type];
+  if (!schema) return false;
+  let v = validators.get(type);
+  if (!v) validators.set(type, (v = new Validator(schema as never, "7", false)));
+  return v.validate(data).valid;
+}
 
 export async function sync(env: Env, d: Db): Promise<SyncResult> {
   const ul = underlay(env);
@@ -121,7 +133,12 @@ export async function sync(env: Env, d: Db): Promise<SyncResult> {
       const key = `${r.type}/${r.id}`;
       if (localHash.get(key) === r.hash) continue;
       if (mine.has(key)) conflicts.push(key);
-      else
+      else if (!fitsSite(r.type, r.data)) {
+        // Whoever pushes can loosen the collection's schemas, so the site checks against its
+        // own. A record it can't show stays as it was here, reported as a conflict.
+        console.error("record from Underlay doesn't fit the site's schema", key);
+        conflicts.push(key);
+      } else
         statements.push(
           d
             .insert(t.records)

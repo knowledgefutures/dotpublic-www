@@ -1,12 +1,15 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // One Worker for the site and its admin. See planning/dotpublic/www/architecture.md in
-  // kf-meta. Public pages are rendered from the published mirror in D1 and cached per
-  // collection version; the admin edits drafts and publishes them to Underlay.
+  // One Worker for the site and its admin. Public pages are rendered from the published
+  // mirror in D1 and cached per collection version; the admin edits drafts and publishes
+  // them to Underlay.
   "name": "dotpublic-www",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-10-01",
   "observability": { "enabled": true },
+  // Reachable only on the custom domains below.
+  "workers_dev": false,
+  "preview_urls": false,
 
   // The Vite build: site CSS/JS, fonts, icons and the admin SPA. Anything not found here
   // reaches the Worker, which renders pages. /admin is the Worker's first so it can check
@@ -58,12 +61,12 @@
     "OIDC_CLIENT_ID": "dotpublic_www",
     "UNDERLAY_URL": "https://www.underlay.org",
     "UNDERLAY_COLLECTION": "dotpublic/www",
-    // Promoted to admin on sign-in, and only ever upward. A KF Auth account grants nothing
-    // here by itself: the users table says who may edit.
-    "BOOTSTRAP_ADMIN_EMAILS": "travis@knowledgefutures.org,travis@pubpub.org",
   },
   // Secrets (.dev.vars locally, `wrangler secret put` deployed):
   //   OIDC_CLIENT_SECRET, SESSION_SECRET, UNDERLAY_API_KEY
+  //   BOOTSTRAP_ADMIN_EMAILS (optional): comma-separated addresses promoted to admin on
+  //   sign-in, and only ever upward. A KF Auth account grants nothing here by itself: the
+  //   users table says who may edit.
 
   // www.dotpublic.org is the site. The rest only redirect there (index.ts FORMER_HOSTS): the
   // bare domain, and the hosts the site was built on before the cutover (2026-11-30).

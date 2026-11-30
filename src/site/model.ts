@@ -396,7 +396,8 @@ export class Site {
           const local = SELF_HOSTED[href];
           if (local)
             return `<img src="${local.src}" width="${local.width}" height="${local.height}" alt="${escapeAttr(text)}">`;
-          if (/^(https?:)?\/\//.test(href))
+          // Only a path on this site: not another site (in any case, or as `/\host`), and not `data:`.
+          if (!/^\/(?![/\\])/.test(href))
             return `<span class="external-image">${escapeHtml(text || href)}</span>`;
           return `<img src="${escapeAttr(href)}" alt="${escapeAttr(text)}" loading="lazy">`;
         },

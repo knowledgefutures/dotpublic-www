@@ -149,6 +149,22 @@ describe("site", () => {
     expect(html).toContain('src="/img/opencollective-donate.png"');
     expect(site.markdown("![x](https://example.com/x.png)")).not.toContain("<img");
   });
+  it("shows only images from this site", () => {
+    for (const src of ["HTTPS://example.com/x.png", "/\\example.com/x.png", "data:image/png,x"])
+      expect(site.markdown(`![x](${src})`), src).not.toContain("<img");
+    expect(site.markdown("![x](/img/logo.png)")).toContain('<img src="/img/logo.png"');
+  });
+  it("never redirects to another site", async () => {
+    const page = records.find((r) => r.type === "Page")!;
+    const evil = new Site([
+      ...records,
+      { ...page, id: "evil@en", data: { ...page.data, route: "//example.com/" } },
+    ]);
+    const out = await render({ ...ctx, site: evil }, "//example.com", noHistory, {
+      indexable: true,
+    });
+    expect(out.kind).not.toBe("redirect");
+  });
   it("writes English dates the British way", () => {
     expect(site.formatDate("2026-09-30", "en")).toBe("30 September 2026");
   });

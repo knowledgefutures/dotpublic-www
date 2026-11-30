@@ -42,12 +42,14 @@ export function Shell() {
           <img src="/img/logo.svg" alt="dotPublic" className="mx-auto mb-6 h-8" />
           <h1 className="text-lg font-semibold text-slate-900">No editing access yet</h1>
           <p className="mt-2 text-sm text-slate-600">{me.error.message}</p>
-          <a
-            className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline"
-            href="/auth/logout"
-          >
-            <LogOut className="size-4" /> Sign out
-          </a>
+          <form method="post" action="/auth/logout">
+            <button
+              type="submit"
+              className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline"
+            >
+              <LogOut className="size-4" /> Sign out
+            </button>
+          </form>
         </div>
       </main>
     );
@@ -149,13 +151,16 @@ export function Shell() {
                 {me.data?.email} · {me.data?.role}
               </p>
             </div>
-            <a
-              href="/auth/logout"
-              title="Sign out"
-              className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-            >
-              <LogOut className="size-4" />
-            </a>
+            <form method="post" action="/auth/logout" className="flex">
+              <button
+                type="submit"
+                title="Sign out"
+                aria-label="Sign out"
+                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <LogOut className="size-4" />
+              </button>
+            </form>
           </div>
         </div>
       </aside>

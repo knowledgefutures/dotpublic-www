@@ -50,7 +50,8 @@ export async function render(
   const route = site.route(path);
   if (!route) {
     const moved = site.moved(path);
-    if (moved) return { kind: "redirect", location: moved };
+    // Only ever to a path on this site: a route like //example.com/ would leave it.
+    if (moved && /^\/(?![/\\])/.test(moved)) return { kind: "redirect", location: moved };
     const locale = site.localeOf(path);
     return {
       kind: "html",
@@ -220,7 +221,7 @@ function sitemap(ctx: Ctx) {
         .filter((a) => a.exists)
         .map(
           (a) =>
-            `<xhtml:link rel="alternate" hreflang="${a.locale}" href="${xml(ctx.canonical + a.path)}"/>`,
+            `<xhtml:link rel="alternate" hreflang="${xml(a.locale)}" href="${xml(ctx.canonical + a.path)}"/>`,
         )
         .join("");
       const updated =

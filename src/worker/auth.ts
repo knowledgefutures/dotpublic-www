@@ -9,7 +9,7 @@
 // admin grants nothing here.
 
 import { eq } from "drizzle-orm";
-import { getCookie, getSignedCookie, setSignedCookie } from "hono/cookie";
+import { deleteCookie, getCookie, getSignedCookie, setSignedCookie } from "hono/cookie";
 import * as t from "./db/schema.ts";
 import type { AppContext, Env, User } from "./env.ts";
 import { db } from "./mirror.ts";
@@ -149,13 +149,16 @@ export async function completeLogin(c: AppContext) {
     secret(c.env),
     cookie(c.env, SESSION_TTL),
   );
+  // The sign-in is used up: its verifier and state shouldn't outlive it.
+  deleteCookie(c, OAUTH, { path: "/", secure: secure(c.env), prefix: prefix(c.env) });
   return c.redirect(safeReturn(returnTo), 302);
 }
 
 /** Record the sign-in; bootstrap admins are promoted, and only ever upward. */
 async function upsertUser(env: Env, u: { email: string; name: string; sub: string }) {
   const d = db(env);
-  const bootstrap = env.BOOTSTRAP_ADMIN_EMAILS.split(",")
+  const bootstrap = (env.BOOTSTRAP_ADMIN_EMAILS ?? "")
+    .split(",")
     .map((e) => e.trim().toLowerCase())
     .includes(u.email);
   const now = new Date().toISOString();

@@ -258,12 +258,27 @@ async function saveDrafts(env: Env, userId: string, writes: DraftWrite[]) {
   return problems;
 }
 
+/**
+ * A draft may be incomplete (a required field still empty), but not the wrong shape: the
+ * admin and its previews build the site from drafts, and a field of the wrong type would
+ * stop them working for everyone.
+ */
+const wrongTypes = (type: string, data: unknown) =>
+  new Validator(types[type] as never, "7", false)
+    .validate(data)
+    .errors.filter((e) => e.keyword === "type")
+    .map((e) => `${e.instanceLocation.replace(/^#/, "") || "/"} ${e.error}`);
+
 const badWrite = (w: DraftWrite) =>
   !types[w.type]
     ? `No such type: ${w.type}`
     : typeof w.id !== "string" || !w.id.trim() || /[\s/]/.test(w.id)
       ? "Ids can't contain spaces or slashes."
-      : null;
+      : w.data !== null && (typeof w.data !== "object" || Array.isArray(w.data))
+        ? "A draft's data has to be an object."
+        : w.data && wrongTypes(w.type, w.data).length
+          ? `Wrong type: ${wrongTypes(w.type, w.data).join("; ")}`
+          : null;
 
 /** Save one draft. */
 admin.put("/drafts/:type/:id", async (c) => {
@@ -520,14 +535,26 @@ admin.post("/sync", async (c) => {
   return c.json(result);
 });
 
+const withoutEmail = (detail: unknown) => {
+  if (!detail || typeof detail !== "object" || Array.isArray(detail)) return detail;
+  const { email: _, ...rest } = detail as Record<string, unknown>;
+  return rest;
+};
+
 admin.get("/history", async (c) => {
   const d = db(c.env);
+  const isAdmin = c.get("user")!.role === "admin";
   const users = new Map((await d.select().from(t.users)).map((u) => [u.id, u.name]));
   const audit = await d.select().from(t.audit).orderBy(desc(t.audit.id)).limit(200);
   return c.json({
     releases: await d.select().from(t.releases).orderBy(desc(t.releases.id)),
     versions: await d.select().from(t.versions).orderBy(desc(t.versions.seq)),
-    audit: audit.map((a) => ({ ...a, user: a.userId ? (users.get(a.userId) ?? a.userId) : null })),
+    audit: audit.map((a) => ({
+      ...a,
+      // Sign-ins and user changes name an account's email; only admins see the user list.
+      detail: isAdmin ? a.detail : withoutEmail(a.detail),
+      user: a.userId ? (users.get(a.userId) ?? a.userId) : null,
+    })),
   });
 });
 
