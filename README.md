@@ -36,6 +36,10 @@ changes the key, so the cache never needs purging.
 **The admin** at `/admin` is a React single-page app. Editors sign in with KF Auth, and the
 `users` table sets what each person can do.
 
+- Admins add people by email in Users. KF Auth emails each one an invitation with a link
+  that works once, for 14 days, and creates their KF account if they don't have one
+  (`src/worker/invitations.ts`). This needs "Allow invitations" on for the `dotpublic_www`
+  client in the KF Console. Without it, the admin shows a sign-in link to send by hand.
 - Editors save drafts and can preview the site with them applied.
 - Publishing requires a note explaining the change. The chosen drafts go live together as
   one release. A new page isn't selected by default, so it goes live only when someone

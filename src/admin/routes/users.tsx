@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Copy, Trash2, UserPlus } from "lucide-react";
+import { Check, Copy, Mail, Trash2, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { api, type Role } from "../api.ts";
 import { ago, Badge, Button, Card, input, Notice, PageHeader, row, table, td, th } from "../ui.tsx";
@@ -32,11 +32,28 @@ export function Users() {
   const [name, setName] = useState("");
   const [role, setRole] = useState<Role>("editor");
   const [personId, setPersonId] = useState("");
-  const [added, setAdded] = useState<string | null>(null);
+  const [sendInvitation, setSendInvitation] = useState(true);
+  const [added, setAdded] = useState<Awaited<ReturnType<typeof api.addUser>> | null>(null);
   const add = useMutation({
     mutationFn: () =>
-      api.addUser({ email, name: name || undefined, role, personId: personId || null }),
-    onSuccess: (u) => (setAdded(u.email), setEmail(""), setName(""), setPersonId(""), refresh()),
+      api.addUser({
+        email,
+        name: name || undefined,
+        role,
+        personId: personId || null,
+        sendInvitation,
+      }),
+    onSuccess: (u) => (setAdded(u), setEmail(""), setName(""), setPersonId(""), refresh()),
+  });
+  // Per row: the outcome of the last "Send invitation".
+  const [resent, setResent] = useState<Record<string, { ok: boolean; text: string }>>({});
+  const resend = useMutation({
+    mutationFn: (id: string) => api.inviteUser(id),
+    onSuccess: (_, id) => (
+      setResent((r) => ({ ...r, [id]: { ok: true, text: "Sent" } })),
+      refresh()
+    ),
+    onError: (e, id) => setResent((r) => ({ ...r, [id]: { ok: false, text: e.message } })),
   });
   const [copied, setCopied] = useState<string | null>(null);
   const copy = async (address: string) => {
@@ -56,7 +73,7 @@ export function Users() {
       <div className="space-y-6">
         <Card
           title="Add a user"
-          description="By email. When they sign in with that address, this is tied to their KF account; if they don't have one, signing in creates it."
+          description="By email. The invitation comes from Knowledge Futures with a link that works once, for 14 days; accepting it creates their KF account if they don't have one."
         >
           <form
             className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.5fr)_auto]"
@@ -115,26 +132,52 @@ export function Users() {
             <Button type="submit" variant="primary" icon={UserPlus} busy={add.isPending}>
               Add user
             </Button>
+            <label className="flex items-center gap-2 text-sm text-slate-700 sm:col-span-2 lg:col-span-5">
+              <input
+                type="checkbox"
+                checked={sendInvitation}
+                onChange={(e) => setSendInvitation(e.target.checked)}
+              />
+              Email them an invitation
+            </label>
             {add.error && (
               <div className="sm:col-span-2 lg:col-span-5">
                 <Notice tone="error" title={add.error.message} />
               </div>
             )}
-            {added && (
+            {added?.invitation?.sent && (
               <div className="sm:col-span-2 lg:col-span-5">
-                <Notice tone="success" title={`Added ${added}`}>
+                <Notice
+                  tone="success"
+                  title={`Added ${added.email} and emailed them an invitation`}
+                />
+              </div>
+            )}
+            {added && !added.invitation?.sent && (
+              <div className="sm:col-span-2 lg:col-span-5">
+                <Notice
+                  tone={added.invitation ? "warning" : "success"}
+                  title={
+                    added.invitation
+                      ? `Added ${added.email}, but the invitation wasn't sent`
+                      : `Added ${added.email}`
+                  }
+                >
+                  {added.invitation && !added.invitation.sent && (
+                    <p className="mb-1">{added.invitation.error}</p>
+                  )}
                   Send them this sign-in link:
                   <button
                     type="button"
                     className="mt-2 flex w-full items-center gap-2 rounded-md bg-white/70 px-2 py-1.5 text-left font-mono text-xs break-all ring-1 ring-emerald-200 hover:bg-white"
-                    onClick={() => copy(added)}
+                    onClick={() => copy(added.email)}
                   >
-                    {copied === added ? (
+                    {copied === added.email ? (
                       <Check className="size-3.5 shrink-0" />
                     ) : (
                       <Copy className="size-3.5 shrink-0" />
                     )}
-                    {inviteLink(added)}
+                    {inviteLink(added.email)}
                   </button>
                 </Notice>
               </div>
@@ -202,6 +245,26 @@ export function Users() {
                         {invited ? (
                           <div className="space-y-1">
                             <Badge tone="amber">Invited</Badge>
+                            {u.invitedAt && (
+                              <p className="text-xs text-slate-500">Emailed {ago(u.invitedAt)}</p>
+                            )}
+                            {u.role !== "none" && (
+                              <button
+                                className="flex items-center gap-1 text-xs font-medium text-brand hover:underline disabled:opacity-50"
+                                disabled={resend.isPending && resend.variables === u.id}
+                                onClick={() => resend.mutate(u.id)}
+                              >
+                                <Mail className="size-3.5" />
+                                {u.invitedAt ? "Send again" : "Send invitation"}
+                              </button>
+                            )}
+                            {resent[u.id] && (
+                              <p
+                                className={`max-w-56 text-xs whitespace-normal ${resent[u.id]!.ok ? "text-emerald-700" : "text-red-700"}`}
+                              >
+                                {resent[u.id]!.text}
+                              </p>
+                            )}
                             <button
                               className="flex items-center gap-1 text-xs font-medium text-brand hover:underline"
                               onClick={() => copy(u.email)}

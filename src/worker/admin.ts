@@ -22,6 +22,7 @@ import {
   type Db,
   type PushMode,
 } from "./mirror.ts";
+import { lastInvited, revokeInvitation, sendInvitation } from "./invitations.ts";
 import { conflicts, publish, push, PublishError } from "./publish.ts";
 import { ctxFor, forgetState, publishedRecords, respond } from "./public.ts";
 import { sync } from "./sync.ts";
@@ -562,7 +563,10 @@ admin.get("/history", async (c) => {
 
 admin.get("/users", async (c) => {
   if (c.get("user")!.role !== "admin") return c.json({ error: "Admins only" }, 403);
-  return c.json(await db(c.env).select().from(t.users).orderBy(t.users.email));
+  const d = db(c.env);
+  const invited = await lastInvited(d);
+  const users = await d.select().from(t.users).orderBy(t.users.email);
+  return c.json(users.map((u) => ({ ...u, invitedAt: invited.get(u.email) ?? null })));
 });
 
 admin.patch("/users/:id", async (c) => {
@@ -610,6 +614,7 @@ admin.post("/users", async (c) => {
     name?: string;
     role?: "admin" | "editor" | "none";
     personId?: string | null;
+    sendInvitation?: boolean;
   };
   const email = body.email?.trim().toLowerCase() ?? "";
   if (!EMAIL.test(email)) return c.json({ error: "That doesn't look like an email address." }, 422);
@@ -619,11 +624,38 @@ admin.post("/users", async (c) => {
   if (await d.select().from(t.users).where(eq(t.users.email, email)).get())
     return c.json({ error: `${email} is already a user.` }, 409);
   const id = crypto.randomUUID();
-  await d
-    .insert(t.users)
-    .values({ id, email, name: body.name?.trim() || email, role, personId: body.personId ?? null });
+  const name = body.name?.trim() || email;
+  await d.insert(t.users).values({ id, email, name, role, personId: body.personId ?? null });
   await d.insert(t.audit).values({ userId: me.id, action: "user-add", detail: { email, role } });
-  return c.json({ id, email, role }, 201);
+  // Saved either way; if the invitation fails, the admin is told and can send the link.
+  const invitation =
+    body.sendInvitation && role !== "none"
+      ? await sendInvitation(c.env, d, { inviter: me, email, name, role })
+      : null;
+  return c.json({ id, email, role, invitation }, 201);
+});
+
+/** Email an invitation (again) to someone who hasn't signed in yet. */
+admin.post("/users/:id/invitation", async (c) => {
+  const me = c.get("user")!;
+  if (me.role !== "admin") return c.json({ error: "Admins only" }, 403);
+  const d = db(c.env);
+  const user = await d
+    .select()
+    .from(t.users)
+    .where(eq(t.users.id, c.req.param("id")))
+    .get();
+  if (!user) return c.json({ error: "Not found" }, 404);
+  if (user.sub || user.lastSeenAt)
+    return c.json({ error: `${user.email} has already signed in.` }, 409);
+  if (user.role === "none") return c.json({ error: "Give them a role first." }, 422);
+  const result = await sendInvitation(c.env, d, {
+    inviter: me,
+    email: user.email,
+    name: user.name,
+    role: user.role,
+  });
+  return result.sent ? c.json(result) : c.json({ error: result.error }, 502);
 });
 
 /** Remove someone's access entirely. Their past edits keep their name. */
@@ -635,6 +667,8 @@ admin.delete("/users/:id", async (c) => {
   const d = db(c.env);
   const user = await d.select().from(t.users).where(eq(t.users.id, id)).get();
   if (!user) return c.json({ error: "Not found" }, 404);
+  // An invitation not yet accepted shouldn't still open the door.
+  if (!user.sub && !user.lastSeenAt) await revokeInvitation(c.env, d, me.id, user.email);
   await d.delete(t.users).where(eq(t.users.id, id));
   await d
     .insert(t.audit)

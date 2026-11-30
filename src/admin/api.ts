@@ -205,12 +205,30 @@ export const api = {
   history: () =>
     call<{ releases: Release[]; versions: Version[]; audit: Activity[] }>("GET", "/history"),
   users: () =>
-    call<(User & { lastSeenAt: string | null; createdAt: string; sub: string | null })[]>(
-      "GET",
-      "/users",
-    ),
-  addUser: (u: { email: string; name?: string; role: Role; personId?: string | null }) =>
-    call<{ id: string; email: string; role: Role }>("POST", "/users", u),
+    call<
+      (User & {
+        lastSeenAt: string | null;
+        createdAt: string;
+        sub: string | null;
+        /** When KF Auth last emailed them an invitation. */
+        invitedAt: string | null;
+      })[]
+    >("GET", "/users"),
+  addUser: (u: {
+    email: string;
+    name?: string;
+    role: Role;
+    personId?: string | null;
+    sendInvitation?: boolean;
+  }) =>
+    call<{
+      id: string;
+      email: string;
+      role: Role;
+      invitation: { sent: true; id: string } | { sent: false; error: string } | null;
+    }>("POST", "/users", u),
+  inviteUser: (id: string) =>
+    call<{ sent: true; id: string }>("POST", `/users/${enc(id)}/invitation`),
   removeUser: (id: string) => call<{ ok: true }>("DELETE", `/users/${enc(id)}`),
   updateUser: (id: string, patch: { role?: Role; personId?: string | null }) =>
     call<{ ok: true }>("PATCH", `/users/${enc(id)}`, patch),
