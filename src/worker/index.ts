@@ -20,8 +20,12 @@ import * as t from "./db/schema.ts";
 
 const app = new Hono<AppEnv>();
 
-/** Hosts the site used to answer on, which now send people to APP_URL. */
-const FORMER_HOSTS = ["dotpublic.knowledgefutures.org"];
+/** The bare domain, and hosts the site used to answer on: all send people to APP_URL. */
+const FORMER_HOSTS = [
+  "dotpublic.org",
+  "dotpublic-www.kfutures.org",
+  "dotpublic.knowledgefutures.org",
+];
 
 app.use("*", async (c, next) => {
   const url = new URL(c.req.url);
@@ -52,7 +56,7 @@ app.get("/auth/logout", (c) => {
 
 /**
  * Changes come only from this site's own pages. The session cookie is SameSite=Lax, which
- * other sites on the same registrable domain (every *.kfutures.org until cutover) still
+ * other sites on the same registrable domain (any *.dotpublic.org) still
  * get sent with their requests; browsers say where a request came from, so refuse the rest.
  */
 app.use("/api/admin/*", async (c, next) => {

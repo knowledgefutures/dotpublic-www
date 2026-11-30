@@ -8,8 +8,9 @@ a new version (by hand by default, or nightly). The site has to meet the
 dotPublic Standards it publishes: see `planning/dotpublic/www/standards.md` in kf-meta.
 For the architecture, see `planning/dotpublic/www/architecture.md` there.
 
-Live: https://dotpublic-www.kfutures.org (Worker `dotpublic-www`; dotpublic.org still
-serves the earlier site). The first host, dotpublic.knowledgefutures.org, redirects there.
+Live: https://www.dotpublic.org (Worker `dotpublic-www`). The bare domain and the hosts the
+site was built on, dotpublic-www.kfutures.org and dotpublic.knowledgefutures.org, redirect
+there.
 
 ## How it works
 

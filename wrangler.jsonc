@@ -50,10 +50,10 @@
   "triggers": { "crons": ["30 3 * * *"] },
 
   "vars": {
-    "APP_URL": "https://dotpublic-www.kfutures.org",
-    // Where search engines should index the site. Until dotpublic.org points here, this
-    // host asks not to be indexed (robots.txt), so it doesn't compete with the live site.
-    "CANONICAL_URL": "https://dotpublic.org",
+    "APP_URL": "https://www.dotpublic.org",
+    // Where search engines should index the site. A host that isn't it asks not to be
+    // indexed (robots.txt); in production they're the same, so the site is indexed.
+    "CANONICAL_URL": "https://www.dotpublic.org",
     "OIDC_ISSUER_URL": "https://auth.knowledgefutures.org",
     "OIDC_CLIENT_ID": "dotpublic_www",
     "UNDERLAY_URL": "https://www.underlay.org",
@@ -65,8 +65,11 @@
   // Secrets (.dev.vars locally, `wrangler secret put` deployed):
   //   OIDC_CLIENT_SECRET, SESSION_SECRET, UNDERLAY_API_KEY
 
-  // dotpublic.knowledgefutures.org was the first host; it only redirects here now (index.ts).
+  // www.dotpublic.org is the site. The rest only redirect there (index.ts FORMER_HOSTS): the
+  // bare domain, and the hosts the site was built on before the cutover (2026-11-30).
   "routes": [
+    { "pattern": "www.dotpublic.org", "custom_domain": true },
+    { "pattern": "dotpublic.org", "custom_domain": true },
     { "pattern": "dotpublic-www.kfutures.org", "custom_domain": true },
     { "pattern": "dotpublic.knowledgefutures.org", "custom_domain": true },
   ],
