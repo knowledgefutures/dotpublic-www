@@ -1,98 +1,121 @@
 # dotPublic www
 
-The dotpublic.org website and its editing tool, in one Cloudflare Worker. Every word and
-image on the site is kept, versioned, in the Underlay collection
-[`dotpublic/www`](https://www.underlay.org/dotpublic/www). Editors change it through the
-admin: publishing updates the site, and pushing sends what's published to the collection as
-a new version (by hand by default, or nightly). The site has to meet the
-dotPublic Standards it publishes: see `planning/dotpublic/www/standards.md` in kf-meta.
-For the architecture, see `planning/dotpublic/www/architecture.md` there.
+This is the code for [www.dotpublic.org](https://www.dotpublic.org), the website of
+dotPublic, and for the editing tool its team uses to maintain it. Both run in a single
+Cloudflare Worker. It is built and hosted by [Knowledge Futures](https://www.knowledgefutures.org).
 
-Live: https://www.dotpublic.org (Worker `dotpublic-www`). The bare domain and the hosts the
-site was built on, dotpublic-www.kfutures.org and dotpublic.knowledgefutures.org, redirect
-there.
+The site's content is stored in the Underlay collection
+[`dotpublic/www`](https://www.underlay.org/dotpublic/www), which keeps a version history of
+each page, standard, news item, and image. Editors make changes in the admin and publish
+them to the site. Publishing doesn't change the collection by itself: a separate push sends
+published changes to Underlay as a new version, either by hand (the default) or nightly.
+
+The site is meant to meet the dotPublic Standards that it publishes. In practice, that means:
+
+- Each page shows who edited it, what part people and AI tools played, and which record and
+  collection version it was built from.
+- Each page has a public history built from the collection's versions.
+- The public site sets no cookies, runs no analytics, and loads nothing from other sites.
+
+Other hosts redirect to www.dotpublic.org: dotpublic.org, dotpublic-www.kfutures.org, and
+dotpublic.knowledgefutures.org.
 
 ## How it works
 
-- **Content has three states in D1:**
-  - drafts: editors' unpublished edits
-  - records: what the site shows
-  - underlay: what's in the collection's head, by hash
-- **Public pages** are server-rendered HTML from Hono JSX, with no client framework.
-  - Each page is rendered from `records`.
-  - It's cached at the edge under the latest release, the Underlay head and the Worker's
-    version. A publish, a push or a deploy is a new cache key, so nothing needs purging.
-  - Every page shows its editor, its AI and human disclosure, the record and hash it's
-    built from, and the Underlay version it's in (or that it isn't yet).
-  - It links to a history page: what's in Underlay, one entry per version that changed it,
-    with the notes of the publishes in it. Publishes not pushed yet aren't history yet.
-- **The admin** is at `/admin`: a React SPA, signed in with KF Auth.
-  - Editors save drafts and preview the site with them applied.
-  - **Publish** takes a note saying why, and puts the drafts on the site at once, as a
-    release. No network. A new page starts unticked, so it goes live only when chosen.
-  - **Undo** (History, on a publish) and **Unpublish** (a page's menu) are publishes too:
-    the site goes back as it was and what came off is a draft again. Undone before a push,
-    Underlay never sees it; after, the next push sends the removal or the earlier version.
-  - **Push** sends everything published since the last push to Underlay as one version.
-    It's by hand (the default) or nightly, as an admin chooses on the Underlay screen.
-  - Forms are generated from the collection's schemas (`src/shared/schema.ts`), so a new
-    field or type is editable without new admin code.
-- **Pull:** the nightly cron and "Check Underlay" bring in versions pushed from elsewhere,
-  leaving records changed here and not yet pushed alone (they're reported as conflicts).
-  They also fetch any files R2 lacks.
-- **Images:** originals live in R2 by SHA-256. Resized AVIF, WebP and PNG/JPEG variants
-  are made on first request with the Images binding and kept in R2.
+The Worker keeps content in Cloudflare D1, in three tables:
 
-## Layout
+- `drafts`: changes editors have saved but not published.
+- `records`: what the public site shows.
+- `underlay`: the hash of each record in the collection's latest version.
+
+**Public pages** are rendered on the server with Hono JSX. The only client-side script is
+one small file. Rendered pages are cached at the edge under a key made of the latest
+release, the collection version, and the Worker version. Publishing, pushing, or deploying
+changes the key, so the cache never needs purging.
+
+**The admin** at `/admin` is a React single-page app. Editors sign in with KF Auth, and the
+`users` table sets what each person can do.
+
+- Editors save drafts and can preview the site with them applied.
+- Publishing requires a note explaining the change. The chosen drafts go live together as
+  one release. A new page isn't selected by default, so it goes live only when someone
+  chooses it.
+- Undo (on a publish in History) and Unpublish (in a page's menu) are also publishes. The
+  site goes back to how it was, and the removed content becomes a draft again. If this
+  happens before a push, Underlay never sees the change. If it happens after, the next push
+  sends the removal or the earlier version.
+- Push sends everything published since the last push to Underlay as one version. An admin
+  chooses on the Underlay screen whether this happens by hand or nightly.
+- Edit forms are generated from the collection's schemas in `src/shared/schema.ts`, so a new
+  field or record type doesn't need new admin code.
+
+**Pulling from Underlay** happens nightly and from "Check Underlay" in the admin. It brings
+in versions that were pushed from elsewhere. Records changed in the admin and not yet pushed
+are left as they are and reported as conflicts. Pulled records are checked against the
+site's own schemas, and any that don't fit are also held back as conflicts. A pull also
+downloads any files that R2 doesn't have yet.
+
+**Images and files** are stored in R2 under their SHA-256 hash. Resized AVIF, WebP, and
+PNG or JPEG versions of images are made on first request with Cloudflare's Images binding and
+saved to R2. Uploaded files are served in a sandbox, so they can't run as part of the site.
+Types a browser could run, such as HTML or JavaScript, are always served as downloads.
+
+## Repository layout
 
 - `src/worker/`: the Worker.
   - `index.ts`: routes
-  - `public.ts`: pages, cache, files, images
+  - `public.ts`: pages, the cache, files, and images
   - `admin.ts`: the admin API
-  - `auth.ts`: KF Auth
-  - `publish.ts`: publish (drafts → site) and push (site → Underlay)
-  - `sync.ts`, `underlay.ts`: pulling from Underlay, and its client
-  - `mirror.ts`, `db/`: D1
+  - `auth.ts`: sign-in with KF Auth
+  - `publish.ts`: publishing (drafts to the site) and pushing (the site to Underlay)
+  - `sync.ts`, `underlay.ts`: pulling from Underlay, and the Underlay client
+  - `mirror.ts`, `db/`: the D1 tables
 - `src/site/`: the public site.
-  - `model.ts`: routes, languages, links, Markdown and images, from records
+  - `model.ts`: routes, languages, links, Markdown, and images, built from records
   - `render.tsx` and `views/`: the HTML
   - `history.ts`: history pages
-  - `client/`: its CSS and its one small script
-- `src/admin/`: the admin SPA. `form.tsx` builds forms from schemas.
+  - `client/`: the site's CSS and its one script
+- `src/admin/`: the admin app. `form.tsx` builds forms from the schemas.
 - `src/shared/`: the content model (`schema.ts`), record types, interface strings, and
   canonical JSON and record hashes.
-- `docs/collection-readme.md`: the collection's README on underlay.org (its
-  `metadata.readme`). Edit it here, then set it with
-  `POST /api/collections/dotpublic/www/metadata` `{"readme": …}`. That makes a new
-  patch version.
-- `import/`: how the collection's content came from the earlier dotpublic.org (the
-  scraper, extractor and checker, and their snapshots). `pnpm import:extract`
-  regenerates `import/out/` from the 2026-10-14 snapshot, which the render tests use.
-  - `snapshot-2026-11-23` is the final one, taken after dotPublic locked their site for
-    the move. `reimport.ts` turns its extraction into drafts against the published
-    records (from D1), with what dotPublic asked to bring over: the five current
-    standards, every English page, and only the top-level pages in Irish and Spanish.
+- `docs/collection-readme.md`: the README shown for the collection on underlay.org. Edit it
+  here, then set it with `POST /api/collections/dotpublic/www/metadata` and
+  `{"readme": …}`. This creates a new patch version.
+- `import/`: the scripts that imported the content from the earlier dotpublic.org (a scraper,
+  an extractor, and a checker), along with the snapshots they read. `report.md` lists what
+  the import found and fixed.
+  - `pnpm import:extract` regenerates `import/out/` from the 2026-10-14 snapshot. The
+    render tests use this output.
+  - `snapshot-2026-11-23` is the final snapshot, taken after dotPublic stopped editing the
+    earlier site. `reimport.ts` turns it into drafts against the published records. It
+    brings over what dotPublic asked for: the five current standards, every English page,
+    and the top-level pages in Irish and Spanish.
 
-## Develop
+## Development
 
 ```
 cp .dev.vars.example .dev.vars   # then fill in UNDERLAY_API_KEY and SESSION_SECRET
 pnpm install
 pnpm db:migrate:local
-pnpm dev                         # vite build, then wrangler dev on :4760
-# load the collection into the local D1:
+pnpm dev                         # vite build, then wrangler dev on port 4760
+# load the collection into the local database:
 curl "http://localhost:4760/__scheduled?cron=30+3+*+*+*"   # needs wrangler dev --test-scheduled
-pnpm check                       # build, types, lint, tests
+pnpm check                       # build, type check, lint, and tests
 ```
 
-Sign-in needs KF Auth. Locally, add yourself to the `users` table and sign a session
-cookie with your `SESSION_SECRET`, or point `OIDC_ISSUER_URL` at a local kf-auth.
+Signing in needs KF Auth. To work locally, either add yourself to the `users` table and
+sign a session cookie with your `SESSION_SECRET`, or point `OIDC_ISSUER_URL` at a local
+copy of KF Auth.
 
 ## Fonts
 
-The site uses two cuts of `public/fonts/InterVariable.woff2` (the admin uses it whole, for
-its alternate glyphs): `Inter-latin.woff2`, preloaded, and `Inter-cyrillic.woff2`, which a
-browser fetches only for a page with Cyrillic in it. To remake them (fontTools, with brotli):
+The site uses two subsets of `public/fonts/InterVariable.woff2`. The admin uses the full
+file, for its alternate glyphs.
+
+- `Inter-latin.woff2` is preloaded on every page.
+- `Inter-cyrillic.woff2` is only downloaded for pages that contain Cyrillic text.
+
+To regenerate them (this needs fontTools with brotli):
 
 ```
 F=kern,liga,calt,ccmp,locl,mark,mkmk,rvrn,case
@@ -103,20 +126,24 @@ pyftsubset public/fonts/InterVariable.woff2 --layout-features=$F --flavor=woff2 
   --output-file=public/fonts/Inter-cyrillic.woff2 --unicodes=U+0400-04FF,U+0300-036F
 ```
 
-The ranges match the `unicode-range`s in `src/site/client/site.css`. A file's name is its
-cache key (fonts are cached for a year), so a changed cut needs a new name.
+The ranges match the `unicode-range` values in `src/site/client/site.css`. Fonts are cached
+for a year under their file name, so a changed subset needs a new file name.
 
-## Deploy
+## Deployment
 
 ```
 pnpm db:migrate:remote           # when there are new migrations
 pnpm deploy                      # vite build && wrangler deploy
 ```
 
-Secrets (`wrangler secret put`): `UNDERLAY_API_KEY` (writes to `dotpublic/www`),
-`SESSION_SECRET`, and `OIDC_CLIENT_SECRET`. The last is the secret of the `dotpublic_www`
-OAuth client in the KF Console (staff → OAuth clients), shown once when the client is
-created or rotated.
+Secrets are set with `wrangler secret put`:
 
-Changing `src/shared/schema.ts` changes the content model. The next publish sends the new
-type set, and Underlay checks every record against it.
+- `UNDERLAY_API_KEY`: a key that can write to `dotpublic/www`.
+- `SESSION_SECRET`: signs session cookies.
+- `OIDC_CLIENT_SECRET`: the secret of the `dotpublic_www` OAuth client in the KF Console.
+  The Console shows it once, when the client is created or its secret is rotated.
+- `BOOTSTRAP_ADMIN_EMAILS` (optional): comma-separated addresses that become admins when
+  they sign in.
+
+Changing `src/shared/schema.ts` changes the content model. The next push sends the new
+schemas, and Underlay checks every record against them.
