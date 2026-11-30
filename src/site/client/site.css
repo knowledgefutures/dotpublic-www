@@ -1135,25 +1135,11 @@ footer:not(.page-provenance) {
 .legals a {
   color: var(--charcoal);
 }
-/* The label sits on the logos' line, so the section is one band, not a heading row and a
-   logo row. */
+/* The partners' logos, as one band between two rules. */
 .footer-partners-section {
   border-top: 1px solid var(--footer-rule);
   border-bottom: 1px solid var(--footer-rule);
   padding: var(--footer-gap) 0;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 1.25rem 3.5rem;
-}
-.footer-label {
-  margin: 0;
-  font-family: var(--sans);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--footer-quiet);
 }
 /* Each logo sized by area (layout.tsx logoWidth), centered on the row's middle line. */
 .footer-partners {
@@ -1195,10 +1181,6 @@ footer:not(.page-provenance) {
   }
   .footer-top {
     flex-direction: column;
-  }
-  /* Too narrow for the label beside the logos: it goes above them. */
-  .footer-partners-section {
-    grid-template-columns: minmax(0, 1fr);
   }
   /* Two to a row, each centered in its half, shrunk to fit. */
   .footer-partners {

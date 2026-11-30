@@ -280,14 +280,9 @@ function Footer(p: { ctx: Ctx; locale: string }) {
           </ul>
         </div>
         {partners.length > 0 && (
-          <section class="footer-partners-section" aria-labelledby="footer-partners-heading">
-            <h2
-              id="footer-partners-heading"
-              class="footer-label"
-              lang={site.tLang(p.locale, "partners")}
-            >
-              {site.t(p.locale, "partners")}
-            </h2>
+          // No visible heading (dotPublic asked for the word to go, 2026-11-30); screen
+          // readers still get the section's name.
+          <section class="footer-partners-section" aria-label={site.t(p.locale, "partners")}>
             <ul class="footer-partners">
               {partners.map((x) => (
                 <li>

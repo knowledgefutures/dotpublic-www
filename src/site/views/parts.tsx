@@ -187,10 +187,13 @@ export function Provenance(p: {
           ))}
         </p>
       ) : null}
+      {/* The address is shown too: a mailto link does nothing where no mail app is set up. */}
       <p>
         <a href={`mailto:info@dotpublic.org?subject=${encodeURIComponent(subject)}`}>
           <T ctx={ctx} locale={locale} k="reportProblem" />
         </a>
+        <span class="sep">·</span>
+        info@dotpublic.org
       </p>
     </footer>
   );
