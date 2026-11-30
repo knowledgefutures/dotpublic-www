@@ -100,6 +100,8 @@ export type Picture = {
 const MOVED: Record<string, string> = {
   "/standards/responsbility-to-the-future/": "/standards/responsibility-to-the-future/",
   "/gender_equality-plan/": "/gender-equality-plan/",
+  // The earlier site's Spanish post, imported as the translation of the marketplace piece.
+  "/news/El-Mercado-No-Es-La-Plaza-Del-Puebla/": "/news/the-marketplace-is-not-the-town-square/",
   // Retired from the standards in 2026-11 (dotPublic now has five): their old addresses go
   // to the standards page.
   "/standards/accessibility/": "/standards/",
