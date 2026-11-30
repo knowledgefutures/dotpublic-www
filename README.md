@@ -147,3 +147,10 @@ Secrets are set with `wrangler secret put`:
 
 Changing `src/shared/schema.ts` changes the content model. The next push sends the new
 schemas, and Underlay checks every record against them.
+
+## License
+
+The code is released under the [MIT License](LICENSE). The site's content, including the
+snapshots of the earlier dotpublic.org in `import/`, belongs to dotPublic and isn't covered
+by this license. Neither are dotPublic's logos in `public/img/` or the Open Collective
+button there. The Inter and Atkinson Hyperlegible fonts are under the SIL Open Font License.
