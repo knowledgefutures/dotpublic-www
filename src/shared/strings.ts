@@ -60,7 +60,6 @@ export const DEFAULT_STRINGS = {
   outdatedTranslation:
     "This translation is of an earlier version of the English page, which has changed since.",
   readCurrentEnglish: "Read the current English page",
-  aboutThisSite: "About this site",
   instrumentProposed: "proposed",
   donate: "Donate",
   footerPartners: "Partners",

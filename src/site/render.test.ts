@@ -100,6 +100,10 @@ describe("routes", () => {
       kind: "redirect",
       location: "/policies/",
     });
+    expect(await render(ctx, "/about-this-site/", noHistory, { indexable: true })).toEqual({
+      kind: "redirect",
+      location: "/terms-of-use/#15-about-this-website-platform",
+    });
   });
   it("doesn't take a short path for a language", async () => {
     for (const path of ["/faq/", "/foo/", "/abc-def/"]) {

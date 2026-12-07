@@ -109,6 +109,8 @@ const MOVED: Record<string, string> = {
   "/standards/interoperability/": "/standards/",
   "/standards/provenance/": "/standards/",
   "/standards/security/": "/standards/",
+  // KF's About this site page, folded into the Terms by dotPublic (2026-12-03).
+  "/about-this-site/": "/terms-of-use/#15-about-this-website-platform",
 };
 
 export const withLocale = (locale: string, route: string) =>

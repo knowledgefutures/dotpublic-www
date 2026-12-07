@@ -253,11 +253,8 @@ function Footer(p: { ctx: Ctx; locale: string }) {
     const org = site.get("Organization", x.organization);
     return org ? [{ ...x, org }] : [];
   });
-  const about =
-    site.routeOf("Page", `about-this-site@${p.locale}`) ??
-    site.routeOf("Page", "about-this-site@en");
-  // Three parts: the organization (logo, its legal statement) beside the links; the partners
-  // between two rules; About this site on its own at the end.
+  // Two parts: the organization (logo, its legal statement) beside the links; the partners
+  // below a rule.
   return (
     <footer>
       <div class="footer-stack">
@@ -299,13 +296,6 @@ function Footer(p: { ctx: Ctx; locale: string }) {
               ))}
             </ul>
           </section>
-        )}
-        {about && (
-          <p class="footer-about">
-            <a href={about.path} hreflang={about.locale}>
-              {about.kind === "page" ? about.page.title : site.t(p.locale, "aboutThisSite")}
-            </a>
-          </p>
         )}
       </div>
     </footer>
