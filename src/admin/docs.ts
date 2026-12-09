@@ -1,7 +1,7 @@
 // Documents (pages, standards, news) as the editors see them: one record per language, a
 // page with its sections. Loading, translating and creating them.
 
-import { api, editable, type DraftWrite, type Json } from "./api.ts";
+import { api, editable, type ApiError, type DraftWrite, type Json } from "./api.ts";
 
 export type DocType = "Page" | "Standard" | "NewsItem";
 export const DOC_TYPES = new Set<string>(["Page", "Standard", "NewsItem"]);
@@ -83,6 +83,123 @@ export async function createTranslation(type: string, fromId: string, locale: st
   writes.push({ type, id, data });
   await api.saveDrafts(writes);
   return id;
+}
+
+/** Whether a record exists, published or as a draft. */
+async function exists(type: string, id: string) {
+  return api.record(type, id).then(
+    () => true,
+    (e: ApiError) => (e.status === 404 ? false : Promise.reject(e)),
+  );
+}
+
+/** A record's content with nothing that ties it to where it came from. */
+function detached(d: Json): Json {
+  const { translationOf: _of, translationStatus: _status, ...rest } = d;
+  return { ...rest, provenance: {} };
+}
+
+/** A section id for a page, from its heading, that isn't one of `taken`. */
+function sectionId(
+  pageKey: string,
+  heading: string | undefined,
+  locale: string,
+  taken: Set<string>,
+) {
+  const base = `${pageKey}.${slug(heading ?? "") || "section"}`;
+  let sid = `${base}@${locale}`;
+  for (let n = 2; taken.has(sid); n++) sid = `${base}-${n}@${locale}`;
+  taken.add(sid);
+  return sid;
+}
+
+/**
+ * A copy of a document at a new address, as a draft: a page with copies of its sections.
+ * The copy is a document of its own, with no history and no translations.
+ */
+export async function duplicateDoc(
+  type: DocType,
+  fromId: string,
+  p: { title: string; key: string },
+) {
+  const src = editable(await api.record(type, fromId));
+  if (!src) throw new Error("The original has been deleted.");
+  const locale: string = src.locale;
+  const id = `${p.key}@${locale}`;
+  if (await exists(type, id))
+    throw new Error(`There's already a ${DOC_LABEL[type]} with the address ${p.key}.`);
+  const writes: DraftWrite[] = [];
+  const base = detached(src);
+  let data: Json;
+  if (type === "Page") {
+    const taken = new Set<string>();
+    const sections: string[] = [];
+    for (const [order, sid] of ((src.sections ?? []) as string[]).entries()) {
+      const s = editable(await api.record("Section", sid));
+      if (!s) continue;
+      const nid = sectionId(p.key, s.heading, locale, taken);
+      writes.push({ type: "Section", id: nid, data: { ...detached(s), page: id, order } });
+      sections.push(nid);
+    }
+    data = { ...base, route: `/${p.key}/`, title: p.title, sections };
+  } else if (type === "Standard") data = { ...base, slug: p.key, name: p.title };
+  else data = { ...base, slug: p.key, title: p.title };
+  writes.push({ type, id, data });
+  await api.saveDrafts(writes);
+  return id;
+}
+
+/**
+ * Replace a page's text with another page's, as drafts: the other page's sections, layout,
+ * sidebar, and related links. The page keeps its address, title, description, breadcrumb,
+ * translations, and history (its translations marked outdated); a section with the same
+ * heading keeps its own history too.
+ */
+export async function replaceContent(toId: string, fromId: string) {
+  const [to, from] = await Promise.all([loadDoc("Page", toId), loadDoc("Page", fromId)]);
+  if (!to.main.data) throw new Error("This page has been deleted.");
+  if (!from.main.data) throw new Error("That page has been deleted.");
+  const page = to.main.data;
+  const locale: string = page.locale;
+  const current = new Map(to.sections.map((s) => [s.id, s]));
+  const taken = new Set<string>();
+  const writes: DraftWrite[] = [];
+  const sections: string[] = [];
+  for (const s of from.sections) {
+    if (!s.data) continue;
+    const sid = sectionId(keyOf(toId), s.data.heading, locale, taken);
+    const was = current.get(sid)?.data;
+    // A section that keeps its id keeps its provenance, as any edit does, so one that's the
+    // same in both pages is no change at all.
+    const data: Json = { ...detached(s.data), locale, page: toId, order: sections.length };
+    if (was?.provenance) data.provenance = was.provenance;
+    if (was?.translationOf) data.translationOf = was.translationOf;
+    writes.push({ type: "Section", id: sid, data });
+    sections.push(sid);
+  }
+  const gone = to.sections.filter((s) => !taken.has(s.id));
+  for (const s of gone) if (s.published) writes.push({ type: "Section", id: s.id, data: null });
+  const { layout, sidebar, related } = from.main.data;
+  const next: Json = { ...page, layout, sections };
+  for (const [k, v] of Object.entries({ sidebar, related })) {
+    if (v === undefined) delete next[k];
+    else next[k] = v;
+  }
+  writes.push({ type: "Page", id: toId, data: next });
+  // The page's translations now translate text it no longer has.
+  if (!page.translationOf) {
+    const group = (await api.pages()).groups.find(
+      (g) => g.type === "Page" && g.items[locale]?.id === toId,
+    );
+    for (const it of Object.values(group?.items ?? {})) {
+      if (it.id === toId || it.status === "outdated") continue;
+      const t = editable(await api.record("Page", it.id));
+      if (t)
+        writes.push({ type: "Page", id: it.id, data: { ...t, translationStatus: "outdated" } });
+    }
+  }
+  await api.saveDrafts(writes);
+  for (const s of gone) if (!s.published && s.drafted) await api.discardDraft("Section", s.id);
 }
 
 /** A new, empty document. */

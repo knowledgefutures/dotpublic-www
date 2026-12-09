@@ -4,9 +4,10 @@
 // Pushing is manual by default; an admin can make the nightly job push instead.
 
 import { Validator } from "@cfworker/json-schema";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { assetHash } from "../shared/asset-ref.ts";
 import { jcs, recordHash } from "../shared/canonical.ts";
+import { sitePath } from "../shared/paths.ts";
 import { schemas as codeSchemas } from "../shared/schema.ts";
 import * as t from "./db/schema.ts";
 import type { Env, User } from "./env.ts";
@@ -88,6 +89,33 @@ export async function asPublisher(d: Db, user: User): Promise<User> {
   return { ...user, name };
 }
 
+type Rec = { type: string; id: string; data: Record<string, unknown> };
+
+/**
+ * Addresses that two documents would share once `changed` are published (and `removed`
+ * deleted). Only clashes involving a changed document count, so an earlier one never
+ * blocks an unrelated publish.
+ */
+export function addressClashes(
+  published: Rec[],
+  changed: Rec[],
+  removed: { type: string; id: string }[],
+): string[] {
+  const key = (r: { type: string; id: string }) => `${r.type}/${r.id}`;
+  const after = new Map(published.map((r) => [key(r), r]));
+  for (const r of removed) after.delete(key(r));
+  for (const r of changed) after.set(key(r), r);
+  const byPath = new Map<string, string[]>();
+  for (const r of after.values()) {
+    const path = sitePath(r.type, r.data);
+    if (path) byPath.set(path, [...(byPath.get(path) ?? []), key(r)]);
+  }
+  const touched = new Set(changed.map(key));
+  return [...byPath]
+    .filter(([, keys]) => keys.length > 1 && keys.some((k) => touched.has(k)))
+    .map(([path, keys]) => `${path} would belong to more than one page: ${keys.join(", ")}`);
+}
+
 export type PublishResult = { release: number; records: number; deletes: number };
 
 /**
@@ -154,6 +182,16 @@ export async function publish(
     });
   }
   if (problems.length) throw new PublishError("Some drafts don't fit the content model.", problems);
+  const docs = await d
+    .select({ type: t.records.type, id: t.records.id, data: t.records.data })
+    .from(t.records)
+    .where(inArray(t.records.type, ["Page", "Standard", "NewsItem"]));
+  const clashes = addressClashes(docs as Rec[], upserts, deletes);
+  if (clashes.length)
+    throw new PublishError(
+      "Two pages can't share an address. Change one of them in its Settings, or publish the other's removal at the same time.",
+      clashes,
+    );
 
   const release = await nextId(env, "releases", "id");
   await transaction(d, [

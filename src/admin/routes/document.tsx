@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   Check,
   CloudOff,
+  Copy,
   ExternalLink,
   Eye,
   EyeOff,
@@ -15,6 +16,7 @@ import {
   Languages as LanguagesIcon,
   Loader2,
   Plus,
+  Replace,
   SlidersHorizontal,
   Trash2,
   Undo2,
@@ -39,15 +41,26 @@ import {
   TITLE,
 } from "../blocks.tsx";
 import type { Editor } from "@tiptap/react";
-import { AutoText, LanguageMenu, Menu, Sheet, Sortable, useLanguages } from "../controls.tsx";
+import {
+  AutoText,
+  Labeled,
+  LanguageMenu,
+  Menu,
+  Sheet,
+  SheetSection,
+  Sortable,
+  useLanguages,
+} from "../controls.tsx";
 import { FormatBar, FormatBarContext } from "../rich-text.tsx";
 import {
   createTranslation,
   DOC_LABEL,
+  duplicateDoc,
   explain,
   keyOf,
   loadDoc,
   relocale,
+  replaceContent,
   sitePath,
   slug,
   type DocType,
@@ -141,6 +154,7 @@ export function DocumentEditor(p: { type: DocType; id: string }) {
     [],
   );
   const [settings, setSettings] = useState(false);
+  const [sheet, setSheet] = useState<"duplicate" | "replace" | null>(null);
   const [showPreview, setShowPreview] = useRemembered("dp.admin.preview", false);
   const [busy, setBusy] = useState<string | null>(null);
   const highlight = search.get("section");
@@ -334,6 +348,16 @@ export function DocumentEditor(p: { type: DocType; id: string }) {
                   icon: ExternalLink,
                   onSelect: () => window.open(path, "_blank"),
                 },
+              {
+                label: `Duplicate this ${DOC_LABEL[type]}`,
+                icon: Copy,
+                onSelect: () => setSheet("duplicate"),
+              },
+              type === "Page" && {
+                label: "Replace the text with another page's",
+                icon: Replace,
+                onSelect: () => setSheet("replace"),
+              },
               published.has(k(type, id)) && {
                 label: "Unpublish (keep as a draft)",
                 icon: EyeOff,
@@ -447,6 +471,50 @@ export function DocumentEditor(p: { type: DocType; id: string }) {
         {type === "Standard" && <StandardSettings doc={doc} onDoc={editDoc} />}
         {type === "NewsItem" && <NewsSettings doc={doc} onDoc={editDoc} />}
         <AboutThisVersion type={type} doc={doc} onDoc={editDoc} />
+      </Sheet>
+      <Sheet
+        open={sheet === "duplicate"}
+        onClose={() => setSheet(null)}
+        title={`Duplicate this ${DOC_LABEL[type]}`}
+      >
+        {sheet === "duplicate" && (
+          <DuplicateForm
+            type={type}
+            title={title ?? ""}
+            onDuplicate={async (p) => {
+              await saver.flush();
+              const nid = await duplicateDoc(type, id, p);
+              await qc.invalidateQueries();
+              setSheet(null);
+              nav(`/records/${type}/${encodeURIComponent(nid)}`);
+            }}
+          />
+        )}
+      </Sheet>
+      <Sheet
+        open={sheet === "replace"}
+        onClose={() => setSheet(null)}
+        title="Replace the text with another page's"
+      >
+        {sheet === "replace" && (
+          <ReplaceForm
+            pages={(pages.data?.groups ?? [])
+              .filter((g) => g.type === "Page")
+              .flatMap((g) => {
+                const it = g.items[locale];
+                return it && it.id !== id && it.draft !== "delete" ? [it] : [];
+              })
+              .sort((a, b) => a.title.localeCompare(b.title))}
+            onReplace={async (fromId) => {
+              await saver.flush();
+              await replaceContent(id, fromId);
+              await qc.invalidateQueries();
+              await loaded.refetch();
+              preview.reload();
+              setSheet(null);
+            }}
+          />
+        )}
       </Sheet>
     </FormatBarContext.Provider>
   );
@@ -630,6 +698,120 @@ function AddSection(p: { onAdd: (heading: string) => void; empty: boolean }) {
 // ── Preview ──────────────────────────────────────────────────────────────────────
 
 /** A per-viewer preference, kept in this browser when it can be. */
+function DuplicateForm(p: {
+  type: DocType;
+  title: string;
+  onDuplicate: (p: { title: string; key: string }) => Promise<void>;
+}) {
+  const [title, setTitle] = useState(`${p.title} (copy)`);
+  const [key, setKey] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const finalKey = key ?? slug(title);
+  const prefix = p.type === "Page" ? "" : p.type === "Standard" ? "/standards" : "/news";
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        setError(null);
+        try {
+          await p.onDuplicate({ title: title.trim(), key: finalKey });
+        } catch (err) {
+          setError((err as Error).message);
+          setBusy(false);
+        }
+      }}
+    >
+      <p className="text-sm text-slate-600">
+        A draft copy{p.type === "Page" ? ", with its sections," : ""} at a new address. It starts
+        with no history and no translations, and isn't on the site until it's published.
+      </p>
+      <Labeled label="Title" required>
+        <input
+          autoFocus
+          className={input}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+        />
+      </Labeled>
+      <Labeled
+        label="Address"
+        hint={`${prefix}/${finalKey || "…"}/ (also its id, which is permanent)`}
+      >
+        <input
+          className={`${input} font-mono`}
+          value={finalKey}
+          onChange={(e) => setKey(slug(e.target.value))}
+        />
+      </Labeled>
+      {error && <Notice tone="error" title={error} />}
+      <Button
+        type="submit"
+        variant="primary"
+        icon={Copy}
+        busy={busy}
+        disabled={!title.trim() || !finalKey}
+      >
+        Duplicate
+      </Button>
+    </form>
+  );
+}
+
+function ReplaceForm(p: {
+  pages: { id: string; title: string; draft: string | null }[];
+  onReplace: (fromId: string) => Promise<void>;
+}) {
+  const [from, setFrom] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <form
+      className="space-y-6"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        setError(null);
+        try {
+          await p.onReplace(from);
+        } catch (err) {
+          setError((err as Error).message);
+          setBusy(false);
+        }
+      }}
+    >
+      <SheetSection title="What changes">
+        <p className="text-sm text-slate-600">
+          This page's sections, layout, sidebar, and related links become copies of the other
+          page's, as drafts. It keeps its address, title, description, breadcrumb, history, and
+          translations, and the translations are marked outdated until they're updated. Nothing
+          changes on the site until you publish.
+        </p>
+        <p className="text-sm text-slate-600">
+          The other page stays as it is. Unpublish or delete it afterwards if it's no longer needed.
+        </p>
+      </SheetSection>
+      <Labeled label="Take the text from">
+        <select className={input} value={from} onChange={(e) => setFrom(e.target.value)}>
+          <option value="">Choose a page…</option>
+          {p.pages.map((it) => (
+            <option key={it.id} value={it.id}>
+              {it.title}
+              {it.draft === "new" ? " (draft)" : ""}
+            </option>
+          ))}
+        </select>
+      </Labeled>
+      {error && <Notice tone="error" title={error} />}
+      <Button type="submit" variant="primary" icon={Replace} busy={busy} disabled={!from}>
+        Replace the text
+      </Button>
+    </form>
+  );
+}
+
 function useRemembered(key: string, initial: boolean) {
   const [v, setV] = useState(() => {
     try {
